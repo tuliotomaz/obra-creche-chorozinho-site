@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Creche Chorozinho — RH / Folha</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👷</text></svg>">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="theme-color" content="#1c5cab">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Folha">
+<style>
+  :root{
+    color-scheme: light;
+    --page:      #f9f9f7;
+    --surface:   #ffffff;
+    --surface-2: #f3f2ee;
+    --ink:       #17181a;
+    --ink-2:     #57564f;
+    --muted:     #8b897f;
+    --grid:      #e5e3da;
+    --line:      #d9d7cb;
+    --border:    rgba(17,18,20,0.10);
+    --accent:    #1c5cab;
+    --accent-ink:#ffffff;
+    --accent-soft: #e8f0fb;
+    --series-1:  #2a78d6;
+    --series-2:  #eb6834;
+    --good:      #0ca30c;
+    --good-soft: #e5f6e5;
+    --crit:      #d03b3b;
+    --crit-soft: #fbe9e9;
+    --shadow: 0 1px 2px rgba(17,18,20,.04), 0 6px 20px -8px rgba(17,18,20,.15);
+    --radius: 10px;
+    --font: -apple-system, "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --page:      #0c0d0d;
+      --surface:   #17181a;
+      --surface-2: #1e1f21;
+      --ink:       #f3f2ee;
+      --ink-2:     #c2c0b6;
+      --muted:     #8b897f;
+      --grid:      #2b2c2c;
+      --line:      #33342f;
+      --border:    rgba(255,255,255,0.10);
+      --accent:    #4c8fe0;
+      --accent-ink:#0c0d0d;
+      --accent-soft: #17273d;
+      --series-1:  #3987e5;
+      --series-2:  #d95926;
+      --good:      #29c229;
+      --good-soft: #113311;
+      --crit:      #e66767;
+      --crit-soft: #3a1414;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -10px rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:      #0c0d0d;
+    --surface:   #17181a;
+    --surface-2: #1e1f21;
+    --ink:       #f3f2ee;
+    --ink-2:     #c2c0b6;
+    --muted:     #8b897f;
+    --grid:      #2b2c2c;
+    --line:      #33342f;
+    --border:    rgba(255,255,255,0.10);
+    --accent:    #4c8fe0;
+    --accent-ink:#0c0d0d;
+    --accent-soft: #17273d;
+    --series-1:  #3987e5;
+    --series-2:  #d95926;
+    --good:      #29c229;
+    --good-soft: #113311;
+    --crit:      #e66767;
+    --crit-soft: #3a1414;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -10px rgba(0,0,0,.5);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--page);
+    color:var(--ink);
+    font-family:var(--font);
+    font-size:14px;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background: var(--accent-soft); }
+  .tabular{ font-variant-numeric: tabular-nums; }
+  a{ color:var(--accent); }
+  button{ font-family:inherit; }
+
+  .app{ max-width:1280px; margin:0 auto; padding:20px 20px 64px; }
+
+  .topbar{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:16px;
+    padding:4px 2px 18px; border-bottom:1px solid var(--border); margin-bottom:18px;
+  }
+  .brand-eyebrow{ text-transform:uppercase; letter-spacing:.08em; font-size:11px; font-weight:700; color:var(--accent); }
+  .brand-title{ font-size:22px; font-weight:800; letter-spacing:-0.01em; margin:2px 0 4px; text-wrap:balance; }
+  .brand-sub{ color:var(--ink-2); font-size:13px; }
+  .status-chip{
+    display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600;
+    background:var(--surface-2); border:1px solid var(--border); color:var(--ink-2); white-space:nowrap;
+  }
+  .status-dot{ width:7px; height:7px; border-radius:50%; background:var(--good); flex:none; }
+  .status-dot.warn{ background:#eda100; }
+  .status-dot.bad{ background:var(--crit); }
+  .header-actions{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  .back-link{ font-size:12px; font-weight:700; color:var(--ink-2); display:inline-flex; align-items:center; gap:5px; }
+  .back-link:hover{ color:var(--accent); }
+  @media (max-width:720px){ .header-actions{ align-items:stretch; } .status-chip{ white-space:normal; } }
+
+  .tabs{ display:flex; gap:4px; margin-bottom:20px; border-bottom:1px solid var(--border); overflow-x:auto; }
+  .tab-btn{
+    appearance:none; border:none; background:transparent; cursor:pointer;
+    padding:10px 16px; font-size:13.5px; font-weight:600; color:var(--ink-2);
+    border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap;
+    transition:color .15s ease, border-color .15s ease;
+  }
+  .tab-btn:hover{ color:var(--ink); }
+  .app[data-tab="colaboradores"] .tab-btn[data-tab-target="colaboradores"],
+  .app[data-tab="folha"] .tab-btn[data-tab-target="folha"],
+  .app[data-tab="parametros"] .tab-btn[data-tab-target="parametros"]{
+    color:var(--accent); border-bottom-color:var(--accent);
+  }
+  .tab-panel{ display:none; }
+  .app[data-tab="colaboradores"] #panel-colaboradores,
+  .app[data-tab="folha"] #panel-folha,
+  .app[data-tab="parametros"] #panel-parametros{ display:block; animation:fade .18s ease; }
+  @keyframes fade{ from{opacity:0; transform:translateY(2px);} to{opacity:1; transform:none;} }
+  @media (prefers-reduced-motion:reduce){ .tab-panel{ animation:none !important; } }
+
+  .kpi-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+  @media (max-width:860px){ .kpi-grid{ grid-template-columns:repeat(2,1fr); } }
+  .kpi-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px 18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:6px; min-width:0;
+  }
+  .kpi-label{ font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:700; }
+  .kpi-value{ font-size:24px; font-weight:800; letter-spacing:-0.01em; }
+  .kpi-value.crit{ color:var(--crit); }
+  .kpi-value.good{ color:var(--good); }
+  .kpi-foot{ font-size:12px; color:var(--ink-2); }
+  .kpi-grid-compact{ margin-bottom:14px; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); }
+  .kpi-grid-compact .kpi-card{ padding:13px 16px; }
+  .kpi-grid-compact .kpi-value{ font-size:19px; }
+
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; box-shadow:var(--shadow); margin-bottom:16px; }
+  .card-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .card-title{ font-size:14.5px; font-weight:700; }
+  .card-note{ font-size:12px; color:var(--muted); }
+  .empty-note{ color:var(--muted); font-size:12.5px; padding:8px 2px; }
+
+  .toolbar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .toolbar input[type="search"], .toolbar select, .toolbar input[type="month"]{
+    font-family:inherit; font-size:12.5px; padding:7px 10px; border-radius:7px;
+    border:1px solid var(--border); background:var(--surface); color:var(--ink); outline-offset:2px;
+  }
+  .toolbar select{ min-width:120px; }
+  .toolbar .spacer{ flex:1; }
+  .btn{
+    appearance:none; cursor:pointer; font-weight:700; font-size:12.5px; padding:8px 14px; border-radius:7px;
+    border:1px solid transparent; display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn:disabled{ opacity:.55; cursor:not-allowed; }
+  .btn-primary{ background:var(--accent); color:var(--accent-ink); }
+  .btn-primary:hover{ filter:brightness(1.06); }
+  .btn-ghost{ background:var(--surface); border-color:var(--border); color:var(--ink); }
+  .btn-ghost:hover{ background:var(--surface-2); }
+  .result-count{ font-size:12px; color:var(--muted); }
+
+  .table-scroll{ overflow-x:auto; border:1px solid var(--border); border-radius:var(--radius); }
+  table.ledger{ width:100%; border-collapse:collapse; min-width:920px; }
+  table.ledger thead th{
+    position:sticky; top:0; background:var(--surface-2); z-index:1; text-align:left; font-size:11px;
+    text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; padding:8px 9px;
+    border-bottom:1px solid var(--border); white-space:nowrap;
+  }
+  table.ledger tbody td{ padding:6px 9px; border-bottom:1px solid var(--grid); vertical-align:middle; font-size:12.5px; }
+  table.ledger tbody tr:hover{ background:var(--surface-2); }
+  .col-actions{
+    width:56px; position:sticky; right:0; z-index:2;
+    background:var(--surface); box-shadow:-6px 0 8px -8px rgba(0,0,0,.18);
+  }
+  thead .col-actions{ background:var(--surface-2); z-index:3; }
+  table.ledger tbody tr:hover .col-actions{ background:var(--surface-2); }
+  .actions-cell{ display:flex; align-items:center; gap:2px; }
+  .col-valor{ text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+
+  .tipo-badge{ display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; background:var(--surface-2); color:var(--ink-2); }
+  .tipo-badge.proprio{ background:var(--accent-soft); color:var(--accent); }
+  .tipo-badge.terceirizado{ background:var(--good-soft); color:var(--good); }
+
+  .status-pill{ display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+  .status-pill.ativo{ background:var(--good-soft); color:var(--good); }
+  .status-pill.inativo{ background:var(--surface-2); color:var(--muted); }
+  .status-pill.pago{ background:var(--good-soft); color:var(--good); }
+  .status-pill.pendente{ background:var(--crit-soft); color:var(--crit); }
+  .status-pill.clickable{ cursor:pointer; border:none; font-family:inherit; }
+
+  .btn-icon{
+    appearance:none; border:none; background:transparent; color:var(--muted); cursor:pointer;
+    width:26px; height:26px; border-radius:6px; font-size:16px; line-height:1; flex:none;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .btn-del:hover{ background:var(--crit-soft); color:var(--crit); }
+  .btn-edit{ font-size:13px; }
+  .btn-edit:hover{ background:var(--accent-soft); color:var(--accent); }
+  @media (max-width:700px){
+    .btn-icon{ width:34px; height:34px; font-size:18px; }
+  }
+
+  tfoot td{ padding:10px 12px; font-weight:800; border-top:2px solid var(--border); font-size:13px; background:var(--surface-2); }
+
+  dialog.modal{
+    border:1px solid var(--border); border-radius:14px; padding:0; width:min(620px, 92vw);
+    background:var(--surface); color:var(--ink); box-shadow:var(--shadow);
+  }
+  dialog.modal::backdrop{ background:rgba(10,10,10,.45); backdrop-filter:blur(1px); }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border); }
+  .modal-head h3{ margin:0; font-size:15px; font-weight:800; }
+  .modal-body{ padding:18px 20px; display:grid; grid-template-columns:1fr 1fr; gap:12px; max-height:70vh; overflow-y:auto; }
+  .modal-body .field-full{ grid-column:1 / -1; }
+  .modal-body label{ display:flex; flex-direction:column; gap:5px; font-size:11.5px; font-weight:700; color:var(--ink-2); text-transform:uppercase; letter-spacing:.03em; }
+  .modal-body input, .modal-body select{
+    font:inherit; font-size:13.5px; font-weight:500; text-transform:none; letter-spacing:normal;
+    padding:9px 11px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink);
+  }
+  .modal-body input:disabled{ opacity:.6; }
+  .modal-body input:focus, .modal-body select:focus{ outline:none; border-color:var(--accent); background:var(--surface); }
+  .field-hint{ font-size:11px; color:var(--muted); font-weight:500; text-transform:none; letter-spacing:normal; margin-top:1px; }
+  .also-tts-field{
+    flex-direction:row !important; align-items:flex-start; gap:10px !important; cursor:pointer;
+    background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:11px 12px; margin-top:2px;
+  }
+  .also-tts-field input[type="checkbox"]{ width:16px; height:16px; margin-top:2px; accent-color:var(--accent); flex:none; }
+  .also-tts-field span{ display:flex; flex-direction:column; gap:2px; }
+  .also-tts-field strong{ font-size:12.5px; font-weight:700; color:var(--ink); text-transform:none; letter-spacing:normal; }
+  .also-tts-field small{ font-size:11.5px; color:var(--ink-2); font-weight:500; line-height:1.4; }
+  .also-tts-field:has(input:checked){ border-color:var(--good); background:var(--good-soft); }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:8px; padding:14px 20px 20px; }
+  @media (max-width:560px){ .modal-body{ grid-template-columns:1fr; } }
+
+  .footnote{ margin-top:28px; padding-top:14px; border-top:1px solid var(--border); font-size:11.5px; color:var(--muted); display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+
+  .param-form{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; max-width:640px; }
+  @media (max-width:640px){ .param-form{ grid-template-columns:1fr; } }
+  .param-form label{ display:flex; flex-direction:column; gap:6px; font-size:11.5px; font-weight:700; color:var(--ink-2); text-transform:uppercase; letter-spacing:.03em; }
+  .param-form input{
+    font:inherit; font-size:15px; font-weight:600; text-transform:none; letter-spacing:normal;
+    padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink);
+  }
+  .param-form input:focus{ outline:none; border-color:var(--accent); background:var(--surface); }
+
+  .empty-state{ text-align:center; padding:48px 20px; color:var(--muted); }
+  .empty-state .big{ font-size:32px; margin-bottom:10px; }
+
+  .colaborador-cell{ display:flex; flex-direction:column; gap:1px; min-width:150px; }
+  .colaborador-nome{ font-size:13.5px; font-weight:800; color:var(--ink); }
+  .colaborador-funcao{ font-size:11px; color:var(--muted); font-weight:600; }
+  .col-pago{ width:64px; text-align:center; }
+  .pago-checkbox{ width:18px; height:18px; accent-color:var(--good); cursor:pointer; }
+
+  /* ---------------- Gráfico de barras (distribuição por função) ---------------- */
+  .barchart{ display:flex; flex-direction:column; gap:10px; }
+  .bar-row{ display:grid; grid-template-columns:140px 1fr 150px; align-items:center; gap:10px; }
+  .bar-row .bar-label{ font-size:12.5px; color:var(--ink-2); text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar-track{ position:relative; height:16px; background:var(--surface-2); border-radius:4px; overflow:hidden; }
+  .bar-fill{ position:absolute; inset:0 auto 0 0; border-radius:4px; background:var(--accent); width:0%; transition:width .5s cubic-bezier(.2,.7,.3,1); }
+  .bar-row .bar-value{ font-size:12.5px; font-weight:700; text-align:right; white-space:nowrap; }
+  .bar-row .bar-count{ font-size:11px; color:var(--muted); font-weight:600; margin-left:5px; }
+
+  /* ---------------- PDF / print report ---------------- */
+  #pdf-report{
+    display:none; font-family:var(--font); color:#20211f;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; color-adjust:exact;
+  }
+  .pdf-cover{
+    display:flex; justify-content:space-between; align-items:flex-end; gap:18px;
+    background:linear-gradient(135deg,#0d6b58,#0d8a72 55%,#1baf8f); color:#fff;
+    border-radius:10px; padding:26px 28px; margin-bottom:22px;
+  }
+  .pdf-cover-brand{ font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; opacity:.85; margin-bottom:8px; }
+  .pdf-cover h1{ font-size:22px; margin:0 0 6px; font-weight:800; letter-spacing:-0.01em; }
+  .pdf-cover .pdf-sub{ font-size:12.5px; opacity:.92; }
+  .pdf-cover .pdf-meta{ text-align:right; font-size:10.5px; opacity:.85; line-height:1.6; white-space:nowrap; }
+  .pdf-kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:22px; }
+  .pdf-kpi{ border-radius:8px; padding:12px 14px; background:#f6f5f1; border-left:4px solid #8b897f; }
+  .pdf-kpi.tone-good{ background:#e5f6e5; border-left-color:#0ca30c; }
+  .pdf-kpi.tone-crit{ background:#fbe9e9; border-left-color:#d03b3b; }
+  .pdf-kpi.tone-accent{ background:#e2f5f1; border-left-color:#0d8a72; }
+  .pdf-kpi .l{ font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; color:#57564f; font-weight:700; }
+  .pdf-kpi .v{ font-size:18px; font-weight:800; margin-top:3px; color:#17181a; }
+  .pdf-kpi.tone-good .v{ color:#0a7d0a; }
+  .pdf-kpi.tone-crit .v{ color:#b52e2e; }
+  .pdf-kpi.tone-accent .v{ color:#0a6552; }
+  .pdf-section{ margin-bottom:24px; }
+  .pdf-section-title{ font-size:13.5px; font-weight:800; margin:0 0 10px; padding:6px 0 6px 10px; border-left:4px solid #0d8a72; color:#0a6552; }
+  .pdf-catbars{ display:flex; flex-direction:column; gap:7px; margin-bottom:12px; }
+  .pdf-catbar-row{ display:grid; grid-template-columns:150px 1fr 130px; align-items:center; gap:8px; }
+  .pdf-catbar-label{ font-size:10.5px; font-weight:700; color:#333230; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pdf-catbar-track{ height:12px; background:#eeece5; border-radius:4px; overflow:hidden; }
+  .pdf-catbar-fill{ height:100%; border-radius:4px; background:#0d8a72; }
+  .pdf-catbar-value{ font-size:10.5px; font-weight:700; text-align:right; color:#17181a; white-space:nowrap; }
+  #pdf-report table{ width:100%; border-collapse:collapse; font-size:9.3px; table-layout:fixed; border:1px solid #d3d0c2; }
+  #pdf-report thead th{ text-align:center; padding:5px 6px; background:#0a6552; color:#fff; font-size:8.3px; text-transform:uppercase; letter-spacing:.03em; font-weight:700; border-right:1px solid rgba(255,255,255,.22); vertical-align:middle; }
+  #pdf-report thead th:first-child{ border-radius:5px 0 0 0; }
+  #pdf-report thead th:last-child{ border-radius:0 5px 0 0; border-right:none; }
+  #pdf-report tbody td{ padding:5px 6px; border-bottom:1px solid #d3d0c2; border-right:1px solid #d3d0c2; vertical-align:top; line-height:1.35; overflow-wrap:break-word; }
+  #pdf-report tbody td:last-child{ border-right:none; }
+  #pdf-report tbody tr:last-child td{ border-bottom:none; }
+  #pdf-report tbody tr:nth-child(even){ background:#f6f5f1; }
+  #pdf-report tbody tr{ break-inside:avoid; }
+  #pdf-report .valcell{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:700; }
+  #pdf-report .obscell{ font-size:7.6px; color:#57564f; font-weight:500; line-height:1.3; }
+  .pdf-status-pago{ color:#0a7d0a; }
+  .pdf-status-pendente{ color:#b52e2e; }
+  .pdf-detail-page{ break-before:page; padding-top:6mm; }
+  .pdf-footer{ margin-top:26px; padding-top:10px; border-top:1px solid #d9d7cb; font-size:9px; color:#8b897f; display:flex; justify-content:space-between; }
+  @media print{
+    body *{ visibility:hidden; }
+    #pdf-report, #pdf-report *{ visibility:visible; }
+    #pdf-report{ display:block; position:absolute; top:0; left:0; width:100%; }
+    @page{ size:landscape; margin:12mm 10mm; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app-root" data-tab="colaboradores" style="visibility:hidden;">
+  <header class="topbar">
+    <div>
+      <div class="brand-eyebrow"><a class="back-link" href="../">← Creche Chorozinho</a> · CE — Creche</div>
+      <h1 class="brand-title">RH / Folha de Pagamento</h1>
+      <div class="brand-sub">Colaboradores e folha quinzenal, com gravação em banco de dados real.</div>
+    </div>
+    <div class="header-actions">
+      <div class="status-chip"><span class="status-dot" id="conn-dot"></span><span id="conn-text">Conectando…</span></div>
+      <button class="btn btn-ghost" id="btn-logout" type="button">Sair</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn" data-tab-target="colaboradores" role="tab">Colaboradores</button>
+    <button class="tab-btn" data-tab-target="folha" role="tab">Folha Quinzenal</button>
+    <button class="tab-btn" data-tab-target="parametros" role="tab">Parâmetros</button>
+  </nav>
+
+  <!-- ================= COLABORADORES ================= -->
+  <section class="tab-panel" id="panel-colaboradores">
+    <div class="kpi-grid kpi-grid-compact" id="colab-summary"></div>
+    <div class="card">
+      <div class="toolbar">
+        <input type="search" id="filter-colab-search" placeholder="Buscar nome, função...">
+        <select id="filter-colab-status">
+          <option value="">Ativos e inativos</option>
+          <option value="ativo">Só ativos</option>
+          <option value="inativo">Só inativos</option>
+        </select>
+        <select id="filter-colab-tipo">
+          <option value="">Próprio e terceirizado</option>
+          <option value="Próprio">Só próprio</option>
+          <option value="Terceirizado">Só terceirizado</option>
+        </select>
+        <span class="spacer"></span>
+        <span class="result-count" id="colab-count"></span>
+        <button class="btn btn-primary" id="btn-open-add-colab">+ Novo colaborador</button>
+      </div>
+      <div class="table-scroll">
+        <table class="ledger" id="table-colaboradores">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Função</th>
+              <th>Tipo</th>
+              <th class="col-valor">Salário Mensal</th>
+              <th class="col-valor">Valor Quinzena</th>
+              <th class="col-valor">Valor Hora Extra</th>
+              <th>Chave Pix</th>
+              <th>Contrato</th>
+              <th>Status</th>
+              <th class="col-actions"><span class="sr-only">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-colaboradores">
+            <tr><td colspan="10" class="empty-note">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <dialog id="modal-add-colab" class="modal">
+        <div class="modal-head"><h3>Novo colaborador</h3><button class="btn-icon" id="close-modal-colab" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-body">
+          <label class="field-full">Nome<input type="text" id="new-colab-nome" placeholder="Nome completo"></label>
+          <label>Função<input type="text" id="new-colab-funcao" placeholder="Ex.: Operador"></label>
+          <label>Tipo
+            <select id="new-colab-tipo"><option value="Próprio">Próprio</option><option value="Terceirizado">Terceirizado</option></select>
+          </label>
+          <label>Salário Mensal (R$)<input type="text" id="new-colab-salario" placeholder="0,00"></label>
+          <label>Chave Pix<input type="text" id="new-colab-pix"></label>
+          <label>Banco<input type="text" id="new-colab-banco"></label>
+          <label>Início do contrato<input type="text" id="new-colab-inicio" placeholder="dd/mm/aaaa"></label>
+          <label>Término do contrato<input type="text" id="new-colab-termino" placeholder="dd/mm/aaaa (opcional)"></label>
+          <label class="field-full">Observações<input type="text" id="new-colab-obs"></label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="cancel-add-colab" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-add-colab" type="button">Adicionar colaborador</button>
+        </div>
+      </dialog>
+
+      <dialog id="modal-edit-colab" class="modal">
+        <div class="modal-head"><h3>Editar colaborador</h3><button class="btn-icon" id="close-modal-edit-colab" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-body">
+          <label class="field-full">Nome<input type="text" id="edit-colab-nome"></label>
+          <label>Função<input type="text" id="edit-colab-funcao"></label>
+          <label>Tipo
+            <select id="edit-colab-tipo"><option value="Próprio">Próprio</option><option value="Terceirizado">Terceirizado</option></select>
+          </label>
+          <label>Salário Mensal (R$)<input type="text" id="edit-colab-salario"></label>
+          <label>Chave Pix<input type="text" id="edit-colab-pix"></label>
+          <label>Banco<input type="text" id="edit-colab-banco"></label>
+          <label>Início do contrato<input type="text" id="edit-colab-inicio" placeholder="dd/mm/aaaa"></label>
+          <label>Término do contrato<input type="text" id="edit-colab-termino" placeholder="dd/mm/aaaa (opcional)"></label>
+          <label class="field-full">Observações<input type="text" id="edit-colab-obs"></label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="btn-delete-edit-colab" type="button" style="margin-right:auto;color:var(--crit);">Excluir colaborador</button>
+          <button class="btn btn-ghost" id="cancel-edit-colab" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-save-edit-colab" type="button">Salvar alterações</button>
+        </div>
+      </dialog>
+    </div>
+  </section>
+
+  <!-- ================= FOLHA QUINZENAL ================= -->
+  <section class="tab-panel" id="panel-folha">
+    <div class="card">
+      <div class="toolbar">
+        <select id="select-folha"><option value="">Selecione uma folha…</option></select>
+        <button class="btn btn-ghost" id="btn-open-add-folha">+ Nova folha</button>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost" id="btn-delete-folha" style="color:var(--crit);" hidden>Excluir esta folha</button>
+      </div>
+    </div>
+
+    <div id="folha-empty" class="card empty-state">
+      <div class="big">📋</div>
+      <div>Nenhuma folha selecionada. Crie ou escolha uma folha quinzenal acima.</div>
+    </div>
+
+    <div id="folha-content" hidden>
+      <div class="kpi-grid kpi-grid-compact" id="folha-summary"></div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="card-title" id="folha-titulo" style="margin-right:auto;"></div>
+          <button class="btn btn-ghost" id="btn-open-pdf-folha">📄 Gerar PDF</button>
+          <button class="btn btn-primary" id="btn-open-add-item">+ Adicionar colaborador</button>
+        </div>
+        <div class="table-scroll">
+          <table class="ledger" id="table-folha-itens">
+            <thead>
+              <tr>
+                <th>Colaborador</th>
+                <th class="col-valor">Quinzena (R$)</th>
+                <th class="col-valor">Qtd. HE</th>
+                <th class="col-valor">Total HE</th>
+                <th class="col-valor">Faltas</th>
+                <th class="col-valor">Desc. Faltas</th>
+                <th class="col-valor">Acréscimos</th>
+                <th class="col-valor">Total a Pagar</th>
+                <th class="col-pago">Pago</th>
+                <th class="col-actions"><span class="sr-only">Ações</span></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-folha-itens">
+              <tr><td colspan="10" class="empty-note">Nenhum colaborador nesta folha ainda.</td></tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="7">Total a pagar da folha</td>
+                <td class="tabular" id="folha-total-liquido">R$ 0,00</td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Distribuição por função</div>
+          <div class="card-note">Valor a pagar e quantidade de colaboradores nesta folha</div>
+        </div>
+        <div class="barchart" id="chart-funcao"></div>
+      </div>
+    </div>
+
+    <dialog id="modal-add-folha" class="modal">
+      <div class="modal-head"><h3>Nova folha quinzenal</h3><button class="btn-icon" id="close-modal-folha" type="button" aria-label="Fechar">&times;</button></div>
+      <div class="modal-body">
+        <label>Quinzena
+          <select id="new-folha-quinzena"><option value="1">1ª quinzena</option><option value="2">2ª quinzena</option></select>
+        </label>
+        <label>Mês / Ano<input type="month" id="new-folha-mesano"></label>
+        <label>Data de pagamento<input type="text" id="new-folha-pagamento" placeholder="dd/mm/aaaa (opcional)"></label>
+        <label class="field-full">Observações<input type="text" id="new-folha-obs"></label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancel-add-folha" type="button">Cancelar</button>
+        <button class="btn btn-primary" id="btn-add-folha" type="button">Criar folha</button>
+      </div>
+    </dialog>
+
+    <dialog id="modal-add-item" class="modal">
+      <div class="modal-head"><h3>Adicionar colaborador à folha</h3><button class="btn-icon" id="close-modal-item" type="button" aria-label="Fechar">&times;</button></div>
+      <div class="modal-body">
+        <label class="field-full">Colaborador
+          <select id="new-item-colab"><option value="">Selecione…</option></select>
+        </label>
+        <label>Valor Quinzena (R$)<input type="text" id="new-item-valorquinzena"></label>
+        <label>Qtd. Horas Extras<input type="text" id="new-item-qtdhe" placeholder="0"></label>
+        <label>Faltas<input type="text" id="new-item-faltas" placeholder="0"></label>
+        <label>Desconto Faltas (R$)<input type="text" id="new-item-descfaltas" placeholder="0,00"></label>
+        <label>Descontos (R$)<input type="text" id="new-item-descontos" placeholder="0,00"></label>
+        <label>Acréscimos (R$)<input type="text" id="new-item-acrescimos" placeholder="0,00"></label>
+        <label>Vale / Adiantamento (R$)<input type="text" id="new-item-vale" placeholder="0,00"></label>
+        <label class="field-full also-tts-field">
+          <input type="checkbox" id="new-item-pago">
+          <span><strong>Já foi pago</strong><small>Marque quando o pagamento a este colaborador já tiver sido efetuado.</small></span>
+        </label>
+        <label class="field-full">Observações<input type="text" id="new-item-obs"></label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancel-add-item" type="button">Cancelar</button>
+        <button class="btn btn-primary" id="btn-add-item" type="button">Adicionar</button>
+      </div>
+    </dialog>
+
+    <dialog id="modal-edit-item" class="modal">
+      <div class="modal-head"><h3>Editar item da folha</h3><button class="btn-icon" id="close-modal-edit-item" type="button" aria-label="Fechar">&times;</button></div>
+      <div class="modal-body">
+        <label class="field-full">Colaborador<input type="text" id="edit-item-nome" disabled></label>
+        <label>Valor Quinzena (R$)<input type="text" id="edit-item-valorquinzena"></label>
+        <label>Qtd. Horas Extras<input type="text" id="edit-item-qtdhe"></label>
+        <label>Faltas<input type="text" id="edit-item-faltas"></label>
+        <label>Desconto Faltas (R$)<input type="text" id="edit-item-descfaltas"></label>
+        <label>Descontos (R$)<input type="text" id="edit-item-descontos"></label>
+        <label>Acréscimos (R$)<input type="text" id="edit-item-acrescimos"></label>
+        <label>Vale / Adiantamento (R$)<input type="text" id="edit-item-vale"></label>
+        <label class="field-full also-tts-field">
+          <input type="checkbox" id="edit-item-pago">
+          <span><strong>Já foi pago</strong><small>Marque quando o pagamento a este colaborador já tiver sido efetuado.</small></span>
+        </label>
+        <label class="field-full">Observações<input type="text" id="edit-item-obs"></label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btn-delete-edit-item" type="button" style="margin-right:auto;color:var(--crit);">Remover da folha</button>
+        <button class="btn btn-ghost" id="cancel-edit-item" type="button">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-edit-item" type="button">Salvar alterações</button>
+      </div>
+    </dialog>
+  </section>
+
+  <!-- ================= PARÂMETROS ================= -->
+  <section class="tab-panel" id="panel-parametros">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Parâmetros de cálculo da folha</div>
+        <div class="card-note">Usados para calcular valor da hora, hora extra e quinzena de cada colaborador</div>
+      </div>
+      <div class="param-form">
+        <label>Jornada mensal (horas)<input type="text" id="param-jornada" placeholder="220"></label>
+        <label>Adicional de hora extra (%)<input type="text" id="param-adicional" placeholder="36"></label>
+        <label>Quinzenas no mês<input type="text" id="param-quinzenas" placeholder="2"></label>
+      </div>
+      <div class="modal-actions" style="padding:20px 0 0;justify-content:flex-start;">
+        <button class="btn btn-primary" id="btn-save-param" type="button">Salvar parâmetros</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="footnote">
+    <span>Dados gravados em banco de dados (Supabase) — mudanças ficam salvas para todos que acessarem este link.</span>
+    <span id="last-updated-note"></span>
+  </div>
+</div>
+
+<div id="pdf-report"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

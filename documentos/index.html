@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Creche Chorozinho — Documentação da Obra</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📁</text></svg>">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="theme-color" content="#6b4fa0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Documentos">
+<style>
+  :root{
+    color-scheme: light;
+    --page:      #f9f9f7;
+    --surface:   #ffffff;
+    --surface-2: #f3f2ee;
+    --ink:       #17181a;
+    --ink-2:     #57564f;
+    --muted:     #8b897f;
+    --grid:      #e5e3da;
+    --border:    rgba(17,18,20,0.10);
+    --accent:    #6b4fa0;
+    --accent-ink:#ffffff;
+    --accent-soft: #efe9f7;
+    --good:      #0ca30c;
+    --good-soft: #e5f6e5;
+    --crit:      #d03b3b;
+    --crit-soft: #fbe9e9;
+    --shadow: 0 1px 2px rgba(17,18,20,.04), 0 6px 20px -8px rgba(17,18,20,.15);
+    --radius: 10px;
+    --font: -apple-system, "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --page:      #0c0d0d;
+      --surface:   #17181a;
+      --surface-2: #1e1f21;
+      --ink:       #f3f2ee;
+      --ink-2:     #c2c0b6;
+      --muted:     #8b897f;
+      --grid:      #2b2c2c;
+      --border:    rgba(255,255,255,0.10);
+      --accent:    #a78bd9;
+      --accent-ink:#0c0d0d;
+      --accent-soft: #2c2440;
+      --good:      #29c229;
+      --good-soft: #113311;
+      --crit:      #e66767;
+      --crit-soft: #3a1414;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -10px rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:      #0c0d0d;
+    --surface:   #17181a;
+    --surface-2: #1e1f21;
+    --ink:       #f3f2ee;
+    --ink-2:     #c2c0b6;
+    --muted:     #8b897f;
+    --grid:      #2b2c2c;
+    --border:    rgba(255,255,255,0.10);
+    --accent:    #a78bd9;
+    --accent-ink:#0c0d0d;
+    --accent-soft: #2c2440;
+    --good:      #29c229;
+    --good-soft: #113311;
+    --crit:      #e66767;
+    --crit-soft: #3a1414;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -10px rgba(0,0,0,.5);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--page); color:var(--ink); font-family:var(--font);
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background: var(--accent-soft); }
+  .tabular{ font-variant-numeric: tabular-nums; }
+  a{ color:var(--accent); }
+  button{ font-family:inherit; }
+
+  .app{ max-width:1100px; margin:0 auto; padding:20px 20px 64px; }
+
+  .topbar{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:16px;
+    padding:4px 2px 18px; border-bottom:1px solid var(--border); margin-bottom:18px;
+  }
+  .brand-eyebrow{ text-transform:uppercase; letter-spacing:.08em; font-size:11px; font-weight:700; color:var(--accent); }
+  .brand-title{ font-size:22px; font-weight:800; letter-spacing:-0.01em; margin:2px 0 4px; text-wrap:balance; }
+  .brand-sub{ color:var(--ink-2); font-size:13px; }
+  .status-chip{
+    display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600;
+    background:var(--surface-2); border:1px solid var(--border); color:var(--ink-2); white-space:nowrap;
+  }
+  .status-dot{ width:7px; height:7px; border-radius:50%; background:var(--good); flex:none; }
+  .status-dot.warn{ background:#eda100; }
+  .status-dot.bad{ background:var(--crit); }
+  .header-actions{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  .btn-logout{
+    appearance:none; cursor:pointer; font-weight:700; font-size:12px; padding:7px 13px;
+    border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--ink-2);
+  }
+  .btn-logout:hover{ background:var(--surface-2); color:var(--ink); }
+  @media (max-width:720px){ .header-actions{ align-items:stretch; } .status-chip{ white-space:normal; } }
+
+  .kpi-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+  @media (max-width:860px){ .kpi-grid{ grid-template-columns:repeat(2,1fr); } }
+  .kpi-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px 18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:6px; min-width:0;
+  }
+  .kpi-label{ font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:700; }
+  .kpi-value{ font-size:24px; font-weight:800; letter-spacing:-0.01em; }
+  .kpi-foot{ font-size:12px; color:var(--ink-2); }
+
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; box-shadow:var(--shadow); margin-bottom:16px; }
+  .empty-note{ color:var(--muted); font-size:12.5px; padding:8px 2px; }
+
+  .toolbar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .toolbar input[type="search"], .toolbar select{
+    font-family:inherit; font-size:12.5px; padding:7px 10px; border-radius:7px;
+    border:1px solid var(--border); background:var(--surface); color:var(--ink); outline-offset:2px;
+  }
+  .toolbar select{ min-width:120px; }
+  .toolbar .spacer{ flex:1; }
+  .btn{
+    appearance:none; cursor:pointer; font-weight:700; font-size:12.5px; padding:8px 14px; border-radius:7px;
+    border:1px solid transparent; display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn:disabled{ opacity:.55; cursor:not-allowed; }
+  .btn-primary{ background:var(--accent); color:var(--accent-ink); }
+  .btn-primary:hover{ filter:brightness(1.06); }
+  .btn-ghost{ background:var(--surface); border-color:var(--border); color:var(--ink); }
+  .btn-ghost:hover{ background:var(--surface-2); }
+  .result-count{ font-size:12px; color:var(--muted); }
+
+  .table-scroll{ overflow-x:auto; border:1px solid var(--border); border-radius:var(--radius); -webkit-overflow-scrolling:touch; }
+  table.ledger{ width:100%; border-collapse:collapse; min-width:760px; }
+  table.ledger thead th{
+    position:sticky; top:0; background:var(--surface-2); z-index:1; text-align:left; font-size:11px;
+    text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; padding:8px 9px;
+    border-bottom:1px solid var(--border); white-space:nowrap;
+  }
+  table.ledger tbody td{ padding:6px 9px; border-bottom:1px solid var(--grid); vertical-align:middle; font-size:12.5px; }
+  table.ledger tbody tr:hover{ background:var(--surface-2); }
+  .row-clickable{ cursor:pointer; }
+  .col-date{ width:100px; }
+  .col-tipo{ width:150px; }
+  .col-actions{
+    width:56px; position:sticky; right:0; z-index:2;
+    background:var(--surface); box-shadow:-6px 0 8px -8px rgba(0,0,0,.18);
+  }
+  thead .col-actions{ background:var(--surface-2); z-index:3; }
+  table.ledger tbody tr:hover .col-actions{ background:var(--surface-2); }
+  .actions-cell{ display:flex; align-items:center; gap:2px; }
+
+  .tipo-pill{
+    display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px;
+    font-size:11px; font-weight:700; background:var(--accent-soft); color:var(--accent);
+  }
+  .doc-titulo{ font-weight:700; }
+  .attach-link{
+    display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; margin-left:6px;
+    border-radius:5px; color:var(--accent); text-decoration:none; font-size:13px; flex:none; vertical-align:middle;
+  }
+  .attach-link:hover{ background:var(--accent-soft); }
+  .no-file{ font-size:11px; color:var(--muted); font-style:italic; }
+
+  .btn-icon{
+    appearance:none; border:none; background:transparent; color:var(--muted); cursor:pointer;
+    width:26px; height:26px; border-radius:6px; font-size:16px; line-height:1; flex:none;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .btn-del:hover{ background:var(--crit-soft); color:var(--crit); }
+  .btn-edit{ font-size:13px; }
+  .btn-edit:hover{ background:var(--accent-soft); color:var(--accent); }
+  @media (max-width:700px){ .btn-icon{ width:34px; height:34px; font-size:18px; } }
+
+  dialog.modal{
+    border:1px solid var(--border); border-radius:14px; padding:0; width:min(560px, 92vw);
+    background:var(--surface); color:var(--ink); box-shadow:var(--shadow);
+  }
+  dialog.modal::backdrop{ background:rgba(10,10,10,.45); backdrop-filter:blur(1px); }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border); }
+  .modal-head h3{ margin:0; font-size:15px; font-weight:800; }
+  .modal-body{ padding:18px 20px; display:grid; grid-template-columns:1fr 1fr; gap:12px; max-height:70vh; overflow-y:auto; }
+  .modal-body .field-full{ grid-column:1 / -1; }
+  .modal-body label{ display:flex; flex-direction:column; gap:5px; font-size:11.5px; font-weight:700; color:var(--ink-2); text-transform:uppercase; letter-spacing:.03em; }
+  .modal-body input, .modal-body select, .modal-body textarea{
+    font:inherit; font-size:13.5px; font-weight:500; text-transform:none; letter-spacing:normal;
+    padding:9px 11px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink);
+  }
+  .modal-body textarea{ resize:vertical; min-height:56px; }
+  .modal-body input[type="file"]{ padding:7px 8px; font-size:12px; }
+  .modal-body input:focus, .modal-body select:focus, .modal-body textarea:focus{ outline:none; border-color:var(--accent); background:var(--surface); }
+  .field-hint{ display:block; margin-top:4px; font-size:11px; color:var(--muted); font-weight:500; text-transform:none; letter-spacing:normal; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:8px; padding:14px 20px 20px; }
+  @media (max-width:560px){ .modal-body{ grid-template-columns:1fr; } }
+
+  .footnote{ margin-top:28px; padding-top:14px; border-top:1px solid var(--border); font-size:11.5px; color:var(--muted); display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+</style>
+</head>
+<body>
+
+<div class="app" id="app-root" style="visibility:hidden;">
+  <header class="topbar">
+    <div>
+      <div class="brand-eyebrow"><a href="../" style="color:inherit;">← Creche Chorozinho</a> · CE — Creche</div>
+      <h1 class="brand-title">Documentação da Obra</h1>
+      <div class="brand-sub">Orçamentos, aditivos, reequilíbrios e demais arquivos do contrato.</div>
+    </div>
+    <div class="header-actions">
+      <div class="status-chip"><span class="status-dot" id="conn-dot"></span><span id="conn-text">Conectando…</span></div>
+      <button class="btn btn-ghost" id="btn-logout" type="button">Sair</button>
+    </div>
+  </header>
+
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <div class="card">
+    <div class="toolbar">
+      <input type="search" id="filter-search" placeholder="Buscar título, observação...">
+      <select id="filter-tipo"><option value="">Todos os tipos</option></select>
+      <select id="sort-order" title="Ordenar por data">
+        <option value="asc">Mais antigo → mais novo</option>
+        <option value="desc" selected>Mais novo → mais antigo</option>
+      </select>
+      <span class="spacer"></span>
+      <span class="result-count" id="result-count"></span>
+      <button class="btn btn-primary" id="btn-open-add">+ Novo documento</button>
+    </div>
+    <div class="table-scroll">
+      <table class="ledger" id="table-documentos">
+        <thead>
+          <tr>
+            <th class="col-date">Data</th>
+            <th class="col-tipo">Tipo</th>
+            <th>Título</th>
+            <th>Observação</th>
+            <th class="col-actions"><span class="sr-only">Ações</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody-documentos">
+          <tr><td colspan="5" class="empty-note">Carregando…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <dialog id="modal-add" class="modal">
+      <div class="modal-head"><h3>Novo documento</h3><button class="btn-icon" id="close-modal-add" type="button" aria-label="Fechar">&times;</button></div>
+      <div class="modal-body">
+        <label class="field-full">Título<input type="text" id="new-titulo" placeholder="Ex.: Aditivo nº 2 - Prazo"></label>
+        <label>Tipo<select id="new-tipo"></select></label>
+        <label>Data (opcional)<input type="text" id="new-data" placeholder="dd/mm/aaaa"></label>
+        <label class="field-full">Observações (opcional)<textarea id="new-obs"></textarea></label>
+        <label class="field-full">Arquivo (opcional — PDF, imagem, planilha, etc.)
+          <input type="file" id="new-arquivo">
+          <span class="field-hint" id="new-arquivo-status"></span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancel-add" type="button">Cancelar</button>
+        <button class="btn btn-primary" id="btn-add" type="button">Adicionar documento</button>
+      </div>
+    </dialog>
+
+    <dialog id="modal-edit" class="modal">
+      <div class="modal-head"><h3>Editar documento</h3><button class="btn-icon" id="close-modal-edit" type="button" aria-label="Fechar">&times;</button></div>
+      <div class="modal-body">
+        <label class="field-full">Título<input type="text" id="edit-titulo"></label>
+        <label>Tipo<select id="edit-tipo"></select></label>
+        <label>Data (opcional)<input type="text" id="edit-data" placeholder="dd/mm/aaaa"></label>
+        <label class="field-full">Observações (opcional)<textarea id="edit-obs"></textarea></label>
+        <label class="field-full">Arquivo (opcional — PDF, imagem, planilha, etc.)
+          <input type="file" id="edit-arquivo">
+          <span class="field-hint" id="edit-arquivo-status"></span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="btn-delete-edit" type="button" style="margin-right:auto;color:var(--crit);">Excluir documento</button>
+        <button class="btn btn-ghost" id="cancel-edit" type="button">Cancelar</button>
+        <button class="btn btn-primary" id="btn-save-edit" type="button">Salvar alterações</button>
+      </div>
+    </dialog>
+  </div>
+
+  <div class="footnote">
+    <span>Dados gravados em banco de dados (Supabase) — mudanças ficam salvas para todos que acessarem este link.</span>
+    <span id="last-updated-note"></span>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

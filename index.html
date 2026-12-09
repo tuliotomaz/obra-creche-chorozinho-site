@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Obra Creche Chorozinho</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏗️</text></svg>">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="theme-color" content="#1c5cab">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Creche Chorozinho">
+<style>
+  :root{
+    color-scheme: light;
+    --page:      #f9f9f7;
+    --surface:   #ffffff;
+    --surface-2: #f3f2ee;
+    --ink:       #17181a;
+    --ink-2:     #57564f;
+    --muted:     #8b897f;
+    --border:    rgba(17,18,20,0.10);
+    --accent:    #1c5cab;
+    --accent-ink:#ffffff;
+    --accent-soft: #e8f0fb;
+    --amber:     #b5651d;
+    --amber-soft: #fbeee2;
+    --teal:      #0d8a72;
+    --teal-soft: #e2f5f1;
+    --violet:    #6b4fa0;
+    --violet-soft: #efe9f7;
+    --steel:     #45607a;
+    --steel-soft: #e4ecf2;
+    --good:      #0ca30c;
+    --shadow: 0 1px 2px rgba(17,18,20,.04), 0 10px 28px -10px rgba(17,18,20,.16);
+    --radius: 14px;
+    --font: -apple-system, "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --page:      #0c0d0d;
+      --surface:   #17181a;
+      --surface-2: #1e1f21;
+      --ink:       #f3f2ee;
+      --ink-2:     #c2c0b6;
+      --muted:     #8b897f;
+      --border:    rgba(255,255,255,0.10);
+      --accent:    #4c8fe0;
+      --accent-ink:#0c0d0d;
+      --accent-soft: #17273d;
+      --amber:     #e0a15c;
+      --amber-soft: #3a2a17;
+      --teal:      #35c4a8;
+      --teal-soft: #123a32;
+      --violet:    #a78bd9;
+      --violet-soft: #2c2440;
+      --steel:     #7fa3c3;
+      --steel-soft: #1e2c38;
+      --good:      #29c229;
+      --shadow: 0 1px 2px rgba(0,0,0,.35), 0 14px 34px -12px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:      #0c0d0d;
+    --surface:   #17181a;
+    --surface-2: #1e1f21;
+    --ink:       #f3f2ee;
+    --ink-2:     #c2c0b6;
+    --muted:     #8b897f;
+    --border:    rgba(255,255,255,0.10);
+    --accent:    #4c8fe0;
+    --accent-ink:#0c0d0d;
+    --accent-soft: #17273d;
+    --amber:     #e0a15c;
+    --amber-soft: #3a2a17;
+    --teal:      #35c4a8;
+    --teal-soft: #123a32;
+    --violet:    #a78bd9;
+    --violet-soft: #2c2440;
+    --steel:     #7fa3c3;
+    --steel-soft: #1e2c38;
+    --good:      #29c229;
+    --shadow: 0 1px 2px rgba(0,0,0,.35), 0 14px 34px -12px rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--page); color:var(--ink); font-family:var(--font);
+    font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  a{ color:inherit; text-decoration:none; }
+  .wrap{ max-width:920px; margin:0 auto; padding:56px 24px 64px; }
+
+  .eyebrow{ text-transform:uppercase; letter-spacing:.1em; font-size:11.5px; font-weight:700; color:var(--accent); }
+  h1{ font-size:32px; font-weight:800; letter-spacing:-0.01em; margin:10px 0 8px; text-wrap:balance; }
+  .sub{ color:var(--ink-2); font-size:14.5px; max-width:52ch; margin:0 0 36px; }
+
+  .info-row{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:40px; }
+  .info-chip{
+    display:inline-flex; align-items:center; gap:6px; padding:7px 13px; border-radius:999px;
+    background:var(--surface); border:1px solid var(--border); font-size:12.5px; font-weight:600; color:var(--ink-2);
+  }
+
+  .cards{ display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:18px; }
+
+  .card{
+    display:block; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:26px 24px; box-shadow:var(--shadow); transition:transform .15s ease, box-shadow .15s ease;
+    position:relative; overflow:hidden;
+  }
+  .card:hover{ transform:translateY(-2px); box-shadow:0 1px 2px rgba(17,18,20,.04), 0 20px 40px -14px rgba(17,18,20,.24); }
+  .card:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; }
+  .card-icon{
+    width:44px; height:44px; border-radius:11px; display:flex; align-items:center; justify-content:center;
+    font-size:21px; margin-bottom:16px;
+  }
+  .card.financeiro .card-icon{ background:var(--accent-soft); }
+  .card.folha .card-icon{ background:var(--amber-soft); }
+  .card.tecnologico .card-icon{ background:var(--teal-soft); }
+  .card.documentos .card-icon{ background:var(--violet-soft); }
+  .card.frota .card-icon{ background:var(--steel-soft); }
+  .card-title{ font-size:17px; font-weight:800; margin-bottom:5px; }
+  .card-desc{ font-size:13px; color:var(--ink-2); margin-bottom:18px; line-height:1.5; }
+  .card-stat{ font-size:12px; color:var(--muted); font-weight:600; display:flex; align-items:center; gap:6px; }
+  .card-stat .dot{ width:6px; height:6px; border-radius:50%; background:var(--muted); flex:none; }
+  .card-stat.ready .dot{ background:var(--good); }
+  .card-arrow{ position:absolute; top:24px; right:24px; color:var(--muted); font-size:18px; }
+
+  .footnote{ margin-top:44px; font-size:12px; color:var(--muted); }
+
+  .topbar-mini{ display:flex; justify-content:flex-end; margin-bottom:8px; }
+  .btn-logout{
+    appearance:none; cursor:pointer; font-weight:700; font-size:12px; padding:7px 13px;
+    border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--ink-2);
+  }
+  .btn-logout:hover{ background:var(--surface-2); color:var(--ink); }
+
+  .login-wrap{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .login-card{
+    width:100%; max-width:380px; background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:32px 28px; box-shadow:var(--shadow);
+  }
+  .login-card .eyebrow{ text-align:center; display:block; }
+  .login-card h1{ font-size:24px; text-align:center; margin:8px 0 6px; }
+  .login-card .sub{ text-align:center; margin:0 auto 26px; }
+  .login-field{ display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+  .login-field label{ font-size:11.5px; font-weight:700; color:var(--ink-2); text-transform:uppercase; letter-spacing:.04em; }
+  .login-field input{
+    font:inherit; font-size:14.5px; padding:11px 13px; border-radius:9px;
+    border:1px solid var(--border); background:var(--surface-2); color:var(--ink);
+  }
+  .login-field input:focus{ outline:none; border-color:var(--accent); background:var(--surface); }
+  .btn-entrar{
+    width:100%; appearance:none; cursor:pointer; font-weight:700; font-size:14px; padding:12px 14px;
+    border-radius:9px; border:none; background:var(--accent); color:var(--accent-ink); margin-top:6px;
+  }
+  .btn-entrar:hover{ filter:brightness(1.06); }
+  .btn-entrar:disabled{ opacity:.6; cursor:not-allowed; }
+  .login-error{
+    background:#fbe9e9; color:#b52e2e; font-size:12.5px; font-weight:600; padding:9px 12px;
+    border-radius:8px; margin-bottom:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) .login-error{ background:#3a1414; color:#e66767; }
+  }
+  :root[data-theme="dark"] .login-error{ background:#3a1414; color:#e66767; }
+
+  #login-view[hidden],
+  #app-view[hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+
+<div class="login-wrap" id="login-view" hidden>
+  <div class="login-card">
+    <span class="eyebrow">Creche · Chorozinho · Ceará</span>
+    <h1>Obra Creche Chorozinho</h1>
+    <p class="sub">Faça login para acessar o sistema.</p>
+    <form id="login-form">
+      <div class="login-error" id="login-error" hidden></div>
+      <div class="login-field">
+        <label for="login-email">E-mail</label>
+        <input type="email" id="login-email" autocomplete="username" required>
+      </div>
+      <div class="login-field">
+        <label for="login-password">Senha</label>
+        <input type="password" id="login-password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn-entrar" id="btn-entrar">Entrar</button>
+    </form>
+  </div>
+</div>
+
+<div class="wrap" id="app-view" hidden>
+  <div class="topbar-mini"><button class="btn-logout" id="btn-logout">Sair</button></div>
+  <div class="eyebrow">Creche · Chorozinho · Ceará</div>
+  <h1>Obra Creche Chorozinho</h1>
+  <p class="sub">Painel central da obra — financeiro, folha de pagamento, controle tecnológico, documentação do contrato e frota.</p>
+
+  <div class="info-row">
+    <span class="info-chip">📍 Chorozinho · CE</span>
+    <span class="info-chip">🏫 Creche</span>
+  </div>
+
+  <div class="cards">
+    <a class="card financeiro" href="financeiro/">
+      <span class="card-arrow">↗</span>
+      <div class="card-icon">💰</div>
+      <div class="card-title">Financeiro</div>
+      <div class="card-desc">Lançamentos de custos, caixa TTS MP, dashboards e reembolsos aos sócios.</div>
+      <div class="card-stat" id="stat-financeiro"><span class="dot"></span><span>Carregando…</span></div>
+    </a>
+    <a class="card folha" href="folha/">
+      <span class="card-arrow">↗</span>
+      <div class="card-icon">👷</div>
+      <div class="card-title">RH / Folha</div>
+      <div class="card-desc">Cadastro de colaboradores e folha de pagamento quinzenal da obra.</div>
+      <div class="card-stat" id="stat-folha"><span class="dot"></span><span>Carregando…</span></div>
+    </a>
+    <a class="card tecnologico" href="tecnologico/">
+      <span class="card-arrow">↗</span>
+      <div class="card-icon">🧪</div>
+      <div class="card-title">Controle Tecnológico</div>
+      <div class="card-desc">Ensaios de caracterização, densidade in situ, britas e outros controles de qualidade.</div>
+      <div class="card-stat" id="stat-tecnologico"><span class="dot"></span><span>Carregando…</span></div>
+    </a>
+    <a class="card documentos" href="documentos/">
+      <span class="card-arrow">↗</span>
+      <div class="card-icon">📁</div>
+      <div class="card-title">Documentação da Obra</div>
+      <div class="card-desc">Orçamentos, aditivos, reequilíbrios e demais arquivos referentes ao contrato.</div>
+      <div class="card-stat" id="stat-documentos"><span class="dot"></span><span>Carregando…</span></div>
+    </a>
+    <a class="card frota" href="frota/">
+      <span class="card-arrow">↗</span>
+      <div class="card-icon">🚜</div>
+      <div class="card-title">Frota</div>
+      <div class="card-desc">Maquinários e equipamentos locados na obra, com valores mensais e status.</div>
+      <div class="card-stat" id="stat-frota"><span class="dot"></span><span>Carregando…</span></div>
+    </a>
+  </div>
+
+  <div class="footnote">Dados gravados em banco de dados — acesso restrito por login.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var SUPABASE_URL = 'TROCAR_URL_SUPABASE_CRECHE';
+  var SUPABASE_KEY = 'TROCAR_CHAVE_PUBLISHABLE_CRECHE';
+  var BRL = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' });
+
+  var loginView = document.getElementById('login-view');
+  var appView = document.getElementById('app-view');
+
+  function setStat(id, ready, html){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.innerHTML = '<span class="dot"></span><span>' + html + '</span>';
+    if(ready) el.classList.add('ready');
+  }
+
+  if(!window.supabase){
+    loginView.hidden = true;
+    appView.hidden = false;
+    setStat('stat-financeiro', false, 'Abrir painel');
+    setStat('stat-folha', false, 'Abrir painel');
+    setStat('stat-tecnologico', false, 'Abrir painel');
+    setStat('stat-documentos', false, 'Abrir painel');
+    setStat('stat-frota', false, 'Abrir painel');
+    return;
+  }
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  function loadStats(){
+    sb.from('lancamentos').select('valor').then(function(res){
+      if(res.error || !res.data){ setStat('stat-financeiro', false, 'Abrir painel'); return; }
+      var total = res.data.reduce(function(a,r){ return a+(Number(r.valor)||0); }, 0);
+      setStat('stat-financeiro', true, res.data.length + ' lançamentos · ' + BRL.format(total));
+    }).catch(function(){ setStat('stat-financeiro', false, 'Abrir painel'); });
+
+    sb.from('colaboradores').select('id,termino_contrato').then(function(res){
+      if(res.error || !res.data){ setStat('stat-folha', false, 'Abrir painel'); return; }
+      var hoje = new Date().toISOString().slice(0,10);
+      var ativos = res.data.filter(function(r){ return !r.termino_contrato || r.termino_contrato >= hoje; }).length;
+      setStat('stat-folha', true, ativos + ' colaboradores ativos');
+    }).catch(function(){ setStat('stat-folha', false, 'Abrir painel'); });
+
+    sb.from('ensaios_tecnologicos').select('status').then(function(res){
+      if(res.error || !res.data){ setStat('stat-tecnologico', false, 'Abrir painel'); return; }
+      var reprovados = res.data.filter(function(r){ return r.status==='Reprovado'; }).length;
+      var texto = res.data.length + ' ensaio' + (res.data.length===1?'':'s') + (reprovados ? ' · ' + reprovados + ' reprovado' + (reprovados===1?'':'s') : '');
+      setStat('stat-tecnologico', true, texto);
+    }).catch(function(){ setStat('stat-tecnologico', false, 'Abrir painel'); });
+
+    sb.from('documentos_obra').select('id').then(function(res){
+      if(res.error || !res.data){ setStat('stat-documentos', false, 'Abrir painel'); return; }
+      setStat('stat-documentos', true, res.data.length + ' documento' + (res.data.length===1?'':'s'));
+    }).catch(function(){ setStat('stat-documentos', false, 'Abrir painel'); });
+
+    sb.from('frota').select('valor_mensal,termino').then(function(res){
+      if(res.error || !res.data){ setStat('stat-frota', false, 'Abrir painel'); return; }
+      var hoje = new Date().toISOString().slice(0,10);
+      var ativos = res.data.filter(function(r){ return !r.termino || r.termino >= hoje; });
+      var total = ativos.reduce(function(a,r){ return a+(Number(r.valor_mensal)||0); }, 0);
+      setStat('stat-frota', true, ativos.length + ' ativos · ' + BRL.format(total) + '/mês');
+    }).catch(function(){ setStat('stat-frota', false, 'Abrir painel'); });
+  }
+
+  function showApp(){
+    loginView.hidden = true;
+    appView.hidden = false;
+    loadStats();
+  }
+  function showLogin(){
+    appView.hidden = true;
+    loginView.hidden = false;
+  }
+
+  sb.auth.getSession().then(function(res){
+    if(res.data && res.data.session){ showApp(); } else { showLogin(); }
+  });
+
+  sb.auth.onAuthStateChange(function(event, session){
+    if(session){ showApp(); } else { showLogin(); }
+  });
+
+  document.getElementById('login-form').addEventListener('submit', function(e){
+    e.preventDefault();
+    var email = document.getElementById('login-email').value.trim();
+    var password = document.getElementById('login-password').value;
+    var errEl = document.getElementById('login-error');
+    var btn = document.getElementById('btn-entrar');
+    errEl.hidden = true;
+    btn.disabled = true; btn.textContent = 'Entrando…';
+    sb.auth.signInWithPassword({ email: email, password: password }).then(function(res){
+      btn.disabled = false; btn.textContent = 'Entrar';
+      if(res.error){
+        errEl.textContent = 'E-mail ou senha incorretos.';
+        errEl.hidden = false;
+        return;
+      }
+      showApp();
+    });
+  });
+
+  document.getElementById('btn-logout').addEventListener('click', function(){
+    sb.auth.signOut().then(function(){ showLogin(); });
+  });
+})();
+</script>
+</body>
+</html>

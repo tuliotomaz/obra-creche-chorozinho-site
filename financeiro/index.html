@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Creche Chorozinho — Controle de Custos</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏗️</text></svg>">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="theme-color" content="#1c5cab">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Financeiro">
+<style>
+  :root{
+    color-scheme: light;
+    --page:      #f9f9f7;
+    --surface:   #ffffff;
+    --surface-2: #f3f2ee;
+    --ink:       #17181a;
+    --ink-2:     #57564f;
+    --muted:     #8b897f;
+    --grid:      #e5e3da;
+    --line:      #d9d7cb;
+    --border:    rgba(17,18,20,0.10);
+    --accent:    #1c5cab;
+    --accent-ink:#ffffff;
+    --accent-soft: #e8f0fb;
+    --series-1:  #2a78d6;
+    --series-2:  #eb6834;
+    --good:      #0ca30c;
+    --good-soft: #e5f6e5;
+    --crit:      #d03b3b;
+    --crit-soft: #fbe9e9;
+    --shadow: 0 1px 2px rgba(17,18,20,.04), 0 6px 20px -8px rgba(17,18,20,.15);
+    --radius: 10px;
+    --font: -apple-system, "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --page:      #0c0d0d;
+      --surface:   #17181a;
+      --surface-2: #1e1f21;
+      --ink:       #f3f2ee;
+      --ink-2:     #c2c0b6;
+      --muted:     #8b897f;
+      --grid:      #2b2c2c;
+      --line:      #33342f;
+      --border:    rgba(255,255,255,0.10);
+      --accent:    #4c8fe0;
+      --accent-ink:#0c0d0d;
+      --accent-soft: #17273d;
+      --series-1:  #3987e5;
+      --series-2:  #d95926;
+      --good:      #29c229;
+      --good-soft: #113311;
+      --crit:      #e66767;
+      --crit-soft: #3a1414;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -10px rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:      #0c0d0d;
+    --surface:   #17181a;
+    --surface-2: #1e1f21;
+    --ink:       #f3f2ee;
+    --ink-2:     #c2c0b6;
+    --muted:     #8b897f;
+    --grid:      #2b2c2c;
+    --line:      #33342f;
+    --border:    rgba(255,255,255,0.10);
+    --accent:    #4c8fe0;
+    --accent-ink:#0c0d0d;
+    --accent-soft: #17273d;
+    --series-1:  #3987e5;
+    --series-2:  #d95926;
+    --good:      #29c229;
+    --good-soft: #113311;
+    --crit:      #e66767;
+    --crit-soft: #3a1414;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -10px rgba(0,0,0,.5);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--page);
+    color:var(--ink);
+    font-family:var(--font);
+    font-size:14px;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background: var(--accent-soft); }
+  .tabular{ font-variant-numeric: tabular-nums; }
+
+  a{ color:var(--accent); }
+  button{ font-family:inherit; }
+
+  .app{ max-width:1240px; margin:0 auto; padding:20px 20px 64px; }
+
+  .topbar{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:16px;
+    padding:4px 2px 18px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:18px;
+  }
+  .brand-eyebrow{
+    text-transform:uppercase; letter-spacing:.08em; font-size:11px; font-weight:700;
+    color:var(--accent);
+  }
+  .brand-title{ font-size:22px; font-weight:800; letter-spacing:-0.01em; margin:2px 0 4px; text-wrap:balance; }
+  .brand-sub{ color:var(--ink-2); font-size:13px; }
+  .status-chip{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600;
+    background:var(--surface-2); border:1px solid var(--border); color:var(--ink-2);
+    white-space:nowrap;
+  }
+  .status-dot{ width:7px; height:7px; border-radius:50%; background:var(--good); flex:none; }
+  .status-dot.warn{ background:#eda100; }
+  .status-dot.bad{ background:var(--crit); }
+  .header-actions{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  @media (max-width:720px){ .header-actions{ align-items:stretch; } .status-chip{ white-space:normal; } }
+
+  .tabs{
+    display:flex; gap:4px; margin-bottom:20px; border-bottom:1px solid var(--border);
+    overflow-x:auto;
+  }
+  .tab-btn{
+    appearance:none; border:none; background:transparent; cursor:pointer;
+    padding:8px 16px; font-size:13.5px; font-weight:600; color:var(--ink-2);
+    border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap;
+    transition:color .15s ease, border-color .15s ease;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+  }
+  .tab-btn:hover{ color:var(--ink); }
+  .tab-btn-2line{ flex-direction:column; line-height:1.3; gap:1px; white-space:normal; }
+  .tab-btn-2line .tab-btn-sub{ font-size:11px; font-weight:600; opacity:.75; }
+  .app[data-tab="dashboard"] .tab-btn[data-tab-target="dashboard"],
+  .app[data-tab="lancamentos"] .tab-btn[data-tab-target="lancamentos"],
+  .app[data-tab="tts"] .tab-btn[data-tab-target="tts"],
+  .app[data-tab="asfalto"] .tab-btn[data-tab-target="asfalto"]{
+    color:var(--accent); border-bottom-color:var(--accent);
+  }
+  .tab-panel{ display:none; }
+  .app[data-tab="dashboard"] #panel-dashboard,
+  .app[data-tab="lancamentos"] #panel-lancamentos,
+  .app[data-tab="tts"] #panel-tts,
+  .app[data-tab="asfalto"] #panel-asfalto{
+    display:block; animation:fade .18s ease;
+  }
+  @keyframes fade{ from{opacity:0; transform:translateY(2px);} to{opacity:1; transform:none;} }
+  @media (prefers-reduced-motion:reduce){ .tab-panel{ animation:none !important; } }
+
+  .kpi-grid{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px;
+  }
+  @media (max-width:860px){ .kpi-grid{ grid-template-columns:repeat(2,1fr); } }
+  .kpi-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px 18px; box-shadow:var(--shadow);
+    display:flex; flex-direction:column; gap:6px; min-width:0;
+  }
+  .kpi-label{ font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:700; }
+  .kpi-value{ font-size:24px; font-weight:800; letter-spacing:-0.01em; }
+  .kpi-value.crit{ color:var(--crit); }
+  .kpi-value.good{ color:var(--good); }
+  .kpi-foot{ font-size:12px; color:var(--ink-2); }
+
+  .kpi-grid-compact{ margin-bottom:14px; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); }
+  .kpi-grid-compact .kpi-card{ padding:13px 16px; }
+  .kpi-grid-compact .kpi-value{ font-size:19px; }
+
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:18px 20px; box-shadow:var(--shadow); margin-bottom:16px;
+  }
+  .card-head{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+  .card-title{ font-size:14.5px; font-weight:700; }
+  .card-note{ font-size:12px; color:var(--muted); }
+
+  .charts-grid{ display:grid; grid-template-columns:1.3fr 1fr; gap:16px; }
+  @media (max-width:940px){ .charts-grid{ grid-template-columns:1fr; } }
+
+  .barchart{ display:flex; flex-direction:column; gap:10px; }
+  .bar-row{ display:grid; grid-template-columns:130px 1fr 92px; align-items:center; gap:10px; }
+  .bar-row .bar-label{ font-size:12.5px; color:var(--ink-2); text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:flex; align-items:center; justify-content:flex-end; gap:6px; }
+  .bar-label-dot{ width:8px; height:8px; border-radius:50%; flex:none; }
+  .bar-track{ position:relative; height:16px; background:var(--surface-2); border-radius:4px; overflow:hidden; }
+  .bar-fill{ position:absolute; inset:0 auto 0 0; border-radius:4px; background:var(--series-1); width:0%; transition:width .5s cubic-bezier(.2,.7,.3,1); }
+  .bar-row.clickable{ cursor:pointer; border-radius:6px; }
+  .bar-row.clickable:hover{ background:var(--surface-2); }
+  .bar-row.clickable:hover .bar-label span:last-child{ text-decoration:underline; }
+  .bar-row.clickable:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .bar-row .bar-value{ font-size:12.5px; font-weight:700; text-align:right; }
+  .bar-row .bar-pct{ font-size:11px; color:var(--muted); font-weight:500; margin-left:5px; }
+
+  .vbar-wrap{ display:flex; align-items:flex-end; gap:14px; height:190px; padding-top:8px; border-bottom:1px solid var(--grid); position:relative; }
+  .vbar-wrap::before{ content:""; position:absolute; left:0; right:0; top:0; height:1px; background:var(--grid); }
+  .vbar-col{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:6px; min-width:0; }
+  .vbar-value{ font-size:11.5px; font-weight:700; white-space:nowrap; }
+  .vbar-shape{ width:60%; max-width:52px; border-radius:4px 4px 0 0; background:var(--series-1); transition:height .5s cubic-bezier(.2,.7,.3,1); }
+  .vbar-label{ font-size:11.5px; color:var(--muted); margin-top:2px; font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+
+  .legend{ display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--ink-2); margin-top:12px; }
+  .legend-item{ display:flex; align-items:center; gap:6px; }
+  .legend-swatch{ width:10px; height:10px; border-radius:3px; flex:none; }
+
+  .cmp-row{ display:flex; align-items:center; gap:14px; }
+  .cmp-bars{ flex:1; display:flex; flex-direction:column; gap:10px; }
+
+  .empty-note{ color:var(--muted); font-size:12.5px; padding:8px 2px; }
+
+  .toolbar{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px;
+  }
+  .toolbar input[type="search"], .toolbar select{
+    font-family:inherit; font-size:12.5px; padding:7px 10px; border-radius:7px;
+    border:1px solid var(--border); background:var(--surface); color:var(--ink);
+    outline-offset:2px;
+  }
+  .toolbar select{ min-width:120px; }
+  .toolbar .spacer{ flex:1; }
+  .btn{
+    appearance:none; cursor:pointer; font-weight:700; font-size:12.5px;
+    padding:8px 14px; border-radius:7px; border:1px solid transparent;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn:disabled{ opacity:.55; cursor:not-allowed; }
+  .btn-primary{ background:var(--accent); color:var(--accent-ink); }
+  .btn-primary:hover{ filter:brightness(1.06); }
+  .btn-ghost{ background:var(--surface); border-color:var(--border); color:var(--ink); }
+  .btn-ghost:hover{ background:var(--surface-2); }
+  .result-count{ font-size:12px; color:var(--muted); }
+
+  .table-scroll{ overflow-x:auto; border:1px solid var(--border); border-radius:var(--radius); -webkit-overflow-scrolling:touch; }
+  table.ledger{ width:100%; border-collapse:collapse; min-width:920px; }
+  table.ledger-fixed{ table-layout:fixed; }
+  table.ledger-fixed td{ overflow-wrap:break-word; }
+  #table-lancamentos{ min-width:1020px; }
+  table.ledger thead th{
+    position:sticky; top:0; background:var(--surface-2); z-index:1;
+    text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--muted); font-weight:700; padding:8px 9px; border-bottom:1px solid var(--border);
+    white-space:nowrap;
+  }
+  table.ledger tbody td{
+    padding:6px 9px; border-bottom:1px solid var(--grid); vertical-align:middle;
+    font-size:12.5px;
+  }
+  table.ledger tbody tr:hover{ background:var(--surface-2); }
+  table.ledger tbody tr.row-entrada{ background:color-mix(in srgb, var(--good) 11%, var(--surface)); }
+  table.ledger tbody tr.row-entrada:hover{ background:color-mix(in srgb, var(--good) 19%, var(--surface)); }
+  table.ledger tbody tr.row-entrada .col-valor{ color:var(--good); font-weight:800; }
+  .col-date{ width:86px; }
+  .col-valor{ width:100px; text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+  .col-acc{ width:100px; color:var(--ink-2); font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
+  .col-acc.crit{ color:var(--crit); }
+  .col-forn{ width:140px; }
+  .col-obs{ max-width:190px; }
+  .col-actions{
+    width:56px; position:sticky; right:0; z-index:2;
+    background:var(--surface); box-shadow:-6px 0 8px -8px rgba(0,0,0,.18);
+  }
+  thead .col-actions{ background:var(--surface-2); z-index:3; }
+  table.ledger tbody tr:hover .col-actions{ background:var(--surface-2); }
+  table.ledger tbody tr.row-entrada .col-actions{ background:color-mix(in srgb, var(--good) 11%, var(--surface)); }
+  table.ledger tbody tr.row-entrada:hover .col-actions{ background:color-mix(in srgb, var(--good) 19%, var(--surface)); }
+  .actions-cell{ display:flex; align-items:center; gap:2px; }
+  .row-clickable{ cursor:pointer; }
+  .col-cat{ width:122px; }
+  .cat-pill{
+    display:inline-flex; align-items:center; gap:5px; --cat-c:var(--muted);
+    padding:2px 8px 2px 6px; border-radius:999px; font-size:11px; font-weight:700;
+    background:color-mix(in srgb, var(--cat-c) 15%, transparent); color:var(--ink);
+  }
+  .cat-dot{ width:7px; height:7px; border-radius:50%; background:var(--cat-c); flex:none; }
+  .col-tipo{ width:90px; }
+  .col-pagopor{ width:108px; }
+  .pagopor-pill{
+    display:inline-flex; align-items:center; gap:4px;
+    padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700;
+    background:var(--surface-2); color:var(--ink-2);
+  }
+  .pagopor-pill.pendente{ background:var(--crit-soft); color:var(--crit); }
+  .pagopor-pill.reembolsado{ background:var(--good-soft); color:var(--good); }
+
+  .cat-legend-dot{ width:9px; height:9px; border-radius:50%; flex:none; }
+
+  .tipo-toggle{
+    appearance:none; border:1px solid transparent; border-radius:999px; padding:4px 10px;
+    font-size:11px; font-weight:700; cursor:pointer;
+  }
+  .tipo-toggle.tipo-entrada{ background:var(--good-soft); color:var(--good); }
+  .tipo-toggle.tipo-saida{ background:var(--crit-soft); color:var(--crit); }
+
+  .btn-icon{
+    appearance:none; border:none; background:transparent; color:var(--muted); cursor:pointer;
+    width:26px; height:26px; border-radius:6px; font-size:16px; line-height:1; flex:none;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .btn-del:hover{ background:var(--crit-soft); color:var(--crit); }
+  .btn-edit{ font-size:13px; }
+  .btn-edit:hover{ background:var(--accent-soft); color:var(--accent); }
+  @media (max-width:700px){
+    .btn-icon{ width:34px; height:34px; font-size:18px; }
+  }
+
+  tfoot td{ padding:10px 12px; font-weight:800; border-top:2px solid var(--border); font-size:13px; background:var(--surface-2); }
+
+  dialog.modal{
+    border:1px solid var(--border); border-radius:14px; padding:0; width:min(560px, 92vw);
+    background:var(--surface); color:var(--ink); box-shadow:var(--shadow);
+  }
+  dialog.modal::backdrop{ background:rgba(10,10,10,.45); backdrop-filter:blur(1px); }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border); }
+  .modal-head h3{ margin:0; font-size:15px; font-weight:800; }
+  .modal-body{ padding:18px 20px; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .modal-body .field-full{ grid-column:1 / -1; }
+  .modal-body label{ display:flex; flex-direction:column; gap:5px; font-size:11.5px; font-weight:700; color:var(--ink-2); text-transform:uppercase; letter-spacing:.03em; }
+  .modal-body input, .modal-body select{
+    font:inherit; font-size:13.5px; font-weight:500; text-transform:none; letter-spacing:normal;
+    padding:9px 11px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink);
+  }
+  .modal-body input:focus, .modal-body select:focus{ outline:none; border-color:var(--accent); background:var(--surface); }
+  .modal-body input[type="file"]{ padding:7px 8px; font-size:12px; }
+  .cat-preview{ display:flex; align-items:center; gap:7px; margin-top:2px; font-size:11px; color:var(--muted); font-weight:600; text-transform:none; letter-spacing:normal; }
+  .cat-preview .cat-legend-dot{ width:9px; height:9px; }
+  .field-hint{ display:block; margin-top:4px; font-size:11px; color:var(--muted); font-weight:500; text-transform:none; letter-spacing:normal; }
+  .field-hint a{ font-weight:700; }
+  .attach-link{
+    display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-left:4px;
+    border-radius:5px; color:var(--accent); text-decoration:none; font-size:12px; flex:none; vertical-align:middle;
+  }
+  .attach-link:hover{ background:var(--accent-soft); }
+
+  .also-tts-field, .reembolso-field{
+    flex-direction:row !important; align-items:flex-start; gap:10px !important; cursor:pointer;
+    background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:11px 12px; margin-top:2px;
+  }
+  .also-tts-field input[type="checkbox"], .reembolso-field input[type="checkbox"]{ width:16px; height:16px; margin-top:2px; accent-color:var(--accent); flex:none; }
+  .also-tts-field span, .reembolso-field span{ display:flex; flex-direction:column; gap:2px; }
+  .also-tts-field strong, .reembolso-field strong{ font-size:12.5px; font-weight:700; color:var(--ink); text-transform:none; letter-spacing:normal; }
+  .also-tts-field small, .reembolso-field small{ font-size:11.5px; color:var(--ink-2); font-weight:500; line-height:1.4; }
+  .reembolso-field:has(input:checked){ border-color:var(--good); background:var(--good-soft); }
+  .also-tts-field:has(input:checked){ border-color:var(--accent); background:var(--accent-soft); }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:8px; padding:14px 20px 20px; }
+  @media (max-width:560px){ .modal-body{ grid-template-columns:1fr; } }
+
+  .footnote{ margin-top:28px; padding-top:14px; border-top:1px solid var(--border); font-size:11.5px; color:var(--muted); display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+
+  .alert-list{ display:flex; flex-direction:column; gap:8px; }
+  .alert-item{
+    display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:8px;
+    background:var(--crit-soft); font-size:12.5px; color:var(--ink);
+  }
+  .alert-item .dot{ width:6px; height:6px; border-radius:50%; background:var(--crit); margin-top:5px; flex:none; }
+
+  /* ---------------- PDF / print report ---------------- */
+  #pdf-report{
+    display:none; font-family:var(--font); color:#20211f;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; color-adjust:exact;
+  }
+  .pdf-cover{
+    display:flex; justify-content:space-between; align-items:flex-end; gap:18px;
+    background:linear-gradient(135deg,#154a8a,#1c5cab 55%,#2a78d6); color:#fff;
+    border-radius:10px; padding:26px 28px; margin-bottom:22px;
+  }
+  .pdf-cover-brand{ font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; opacity:.85; margin-bottom:8px; }
+  .pdf-cover h1{ font-size:22px; margin:0 0 6px; font-weight:800; letter-spacing:-0.01em; }
+  .pdf-cover .pdf-sub{ font-size:12.5px; opacity:.92; }
+  .pdf-cover .pdf-meta{ text-align:right; font-size:10.5px; opacity:.85; line-height:1.6; white-space:nowrap; }
+
+  .pdf-kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:22px; }
+  .pdf-kpi{
+    border-radius:8px; padding:12px 14px; background:#f6f5f1;
+    border-left:4px solid #8b897f;
+  }
+  .pdf-kpi.tone-good{ background:#e5f6e5; border-left-color:#0ca30c; }
+  .pdf-kpi.tone-crit{ background:#fbe9e9; border-left-color:#d03b3b; }
+  .pdf-kpi.tone-accent{ background:#e8f0fb; border-left-color:#1c5cab; }
+  .pdf-kpi .l{ font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; color:#57564f; font-weight:700; }
+  .pdf-kpi .v{ font-size:18px; font-weight:800; margin-top:3px; color:#17181a; }
+  .pdf-kpi.tone-good .v{ color:#0a7d0a; }
+  .pdf-kpi.tone-crit .v{ color:#b52e2e; }
+  .pdf-kpi.tone-accent .v{ color:#154a8a; }
+
+  .pdf-section{ margin-bottom:24px; }
+  .pdf-section-title{
+    font-size:13.5px; font-weight:800; margin:0 0 10px; padding:6px 0 6px 10px;
+    border-left:4px solid #1c5cab; color:#154a8a;
+  }
+  .pdf-catbars{ display:flex; flex-direction:column; gap:7px; margin-bottom:12px; }
+  .pdf-catbar-row{ display:grid; grid-template-columns:150px 1fr 90px; align-items:center; gap:8px; }
+  .pdf-catbar-label{ font-size:10.5px; font-weight:700; color:#333230; display:flex; align-items:center; gap:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pdf-catbar-dot{ width:8px; height:8px; border-radius:50%; flex:none; }
+  .pdf-catbar-track{ height:12px; background:#eeece5; border-radius:4px; overflow:hidden; }
+  .pdf-catbar-fill{ height:100%; border-radius:4px; }
+  .pdf-catbar-value{ font-size:10.5px; font-weight:700; text-align:right; color:#17181a; white-space:nowrap; }
+
+  #pdf-report table{ width:100%; border-collapse:collapse; font-size:9.3px; table-layout:fixed; border:1px solid #d3d0c2; }
+  #pdf-report thead th{
+    text-align:center; padding:5px 6px; background:#154a8a; color:#fff;
+    font-size:8.3px; text-transform:uppercase; letter-spacing:.03em; font-weight:700;
+    border-right:1px solid rgba(255,255,255,.22); vertical-align:middle;
+  }
+  #pdf-report thead th:first-child{ border-radius:5px 0 0 0; }
+  #pdf-report thead th:last-child{ border-radius:0 5px 0 0; border-right:none; }
+  #pdf-report tbody td{ padding:5px 6px; border-bottom:1px solid #d3d0c2; border-right:1px solid #d3d0c2; vertical-align:top; line-height:1.35; overflow-wrap:break-word; }
+  #pdf-report tbody td:last-child{ border-right:none; }
+  #pdf-report tbody tr:last-child td{ border-bottom:none; }
+  #pdf-report tbody tr:nth-child(even){ background:#f6f5f1; }
+  #pdf-report tbody tr{ break-inside:avoid; }
+  #pdf-report .valcell{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; font-weight:700; }
+  #pdf-report .entrada-val{ color:#0a7d0a; }
+  #pdf-report .saida-val{ color:#b52e2e; }
+  .pdf-cat-pill{
+    display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border-radius:999px;
+    font-size:9px; font-weight:700; color:#fff; white-space:nowrap;
+  }
+
+  .pdf-detail-page{ break-before:page; padding-top:6mm; }
+  .pdf-footer{ margin-top:26px; padding-top:10px; border-top:1px solid #d9d7cb; font-size:9px; color:#8b897f; display:flex; justify-content:space-between; }
+  @media print{
+    body *{ visibility:hidden; }
+    #pdf-report, #pdf-report *{ visibility:visible; }
+    #pdf-report{ display:block; position:absolute; top:0; left:0; width:100%; }
+    @page{ size:landscape; margin:12mm 10mm; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app-root" data-tab="dashboard" style="visibility:hidden;">
+  <header class="topbar">
+    <div>
+      <div class="brand-eyebrow"><a href="../" style="color:inherit;">← Creche Chorozinho</a> · CE — Creche</div>
+      <h1 class="brand-title">Controle de Custos</h1>
+      <div class="brand-sub">Lançamentos e caixa TTS MP em um só lugar, com gravação em banco de dados real.</div>
+    </div>
+    <div class="header-actions">
+      <div class="status-chip"><span class="status-dot" id="conn-dot"></span><span id="conn-text">Conectando…</span></div>
+      <button class="btn btn-ghost" id="btn-logout" type="button">Sair</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn" data-tab-target="dashboard" role="tab">Dashboard</button>
+    <button class="tab-btn tab-btn-2line" data-tab-target="lancamentos" role="tab"><span>Lançamentos Obra</span><span class="tab-btn-sub">(Geral)</span></button>
+    <button class="tab-btn tab-btn-2line" data-tab-target="tts" role="tab"><span>Fluxo Caixa</span><span class="tab-btn-sub">TTS - MP</span></button>
+    <button class="tab-btn tab-btn-2line" data-tab-target="asfalto" role="tab"><span>Caixa Asfalto</span><span class="tab-btn-sub">Serviço de asfalto</span></button>
+  </nav>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section class="tab-panel" id="panel-dashboard">
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Gasto por categoria</div>
+          <div class="card-note">Total de saídas · aba Lançamentos</div>
+        </div>
+        <div class="barchart" id="chart-categoria"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Top fornecedores</div>
+          <div class="card-note">Maiores pagamentos acumulados</div>
+        </div>
+        <div class="barchart" id="chart-fornecedor"></div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Evolução mensal de custos</div>
+          <div class="card-note">Total investido por competência</div>
+        </div>
+        <div class="vbar-wrap" id="chart-mensal"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">Caixa TTS MP</div>
+          <div class="card-note">Entradas × saídas da conta administrada</div>
+        </div>
+        <div class="cmp-row"><div class="cmp-bars" id="chart-tts-cmp"></div></div>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--series-1)"></span>Entradas</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--series-2)"></span>Saídas</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="reembolsos-card" hidden>
+      <div class="card-head">
+        <div class="card-title">Reembolsos pendentes aos sócios</div>
+        <div class="card-note" id="reembolsos-total-note"></div>
+      </div>
+      <div class="barchart" id="reembolsos-list"></div>
+    </div>
+
+    <div class="card" id="alerts-card" hidden>
+      <div class="card-head">
+        <div class="card-title">Pontos de atenção</div>
+        <div class="card-note">Lançamentos sem categoria ou valor zerado</div>
+      </div>
+      <div class="alert-list" id="alerts-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= LANÇAMENTOS ================= -->
+  <section class="tab-panel" id="panel-lancamentos">
+    <div class="kpi-grid kpi-grid-compact" id="lanc-summary"></div>
+    <div class="card">
+      <div class="toolbar">
+        <input type="search" id="filter-lanc-search" placeholder="Buscar descrição, fornecedor...">
+        <select id="filter-lanc-cat"><option value="">Todas as categorias</option></select>
+        <select id="filter-lanc-pagopor"><option value="">Pago por: todos</option></select>
+        <select id="filter-lanc-mes"><option value="">Todos os meses</option></select>
+        <select id="sort-lanc-order" title="Ordenar por data">
+          <option value="asc">Mais antigo → mais novo</option>
+          <option value="desc" selected>Mais novo → mais antigo</option>
+        </select>
+        <span class="spacer"></span>
+        <span class="result-count" id="lanc-count"></span>
+        <button class="btn btn-ghost" id="btn-open-pdf-lanc">📄 Gerar PDF</button>
+        <button class="btn btn-primary" id="btn-open-add-lanc">+ Novo lançamento</button>
+      </div>
+      <div class="table-scroll">
+        <table class="ledger ledger-fixed" id="table-lancamentos">
+          <colgroup>
+            <col style="width:82px">
+            <col style="width:200px">
+            <col style="width:116px">
+            <col style="width:100px">
+            <col style="width:140px">
+            <col style="width:92px">
+            <col style="width:92px">
+            <col style="width:140px">
+            <col style="width:56px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="col-date">Data</th>
+              <th>Descrição</th>
+              <th class="col-cat">Categoria</th>
+              <th class="col-pagopor">Pago por</th>
+              <th>Destinatário / Fornecedor</th>
+              <th class="col-valor">Valor</th>
+              <th class="col-acc">Acumulado</th>
+              <th>Observação</th>
+              <th class="col-actions"><span class="sr-only">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-lancamentos">
+            <tr><td colspan="9" class="empty-note">Carregando…</td></tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5">Total filtrado</td>
+              <td class="tabular" id="lanc-total-filtrado">R$ 0,00</td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <dialog id="modal-add-lanc" class="modal">
+        <div class="modal-head"><h3>Novo lançamento</h3><button class="btn-icon" id="close-modal-lanc" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-body">
+          <label>Data<input type="text" id="new-lanc-date" placeholder="dd/mm/aaaa"></label>
+          <label>Valor (R$)<input type="text" id="new-lanc-valor" placeholder="0,00"></label>
+          <label class="field-full">Descrição<input type="text" id="new-lanc-desc" placeholder="Ex.: Abastecimento Motoniveladora"></label>
+          <label>Categoria
+            <select id="new-lanc-cat"><option value="">Selecione a categoria…</option></select>
+            <span class="cat-preview"><span class="cat-legend-dot" id="new-lanc-cat-dot"></span><span id="new-lanc-cat-label">sem categoria</span></span>
+          </label>
+          <label>Fornecedor / destinatário<input type="text" id="new-lanc-forn" list="forn-list" placeholder="Quem recebeu"></label>
+          <label>Pago por<input type="text" id="new-lanc-pagopor" list="pagopor-list" placeholder="OBRA"></label>
+          <label class="field-full reembolso-field" id="new-lanc-reembolso-field" hidden>
+            <input type="checkbox" id="new-lanc-reembolsado">
+            <span><strong>Já foi reembolsado pela obra</strong><small>Desmarque se o sócio ainda não recebeu de volta esse valor.</small></span>
+          </label>
+          <label class="field-full">Observação (opcional)<input type="text" id="new-lanc-obs" placeholder="Detalhes adicionais"></label>
+          <label class="field-full">Comprovante de pagamento (opcional — PDF ou imagem)
+            <input type="file" id="new-lanc-comprovante" accept="application/pdf,image/*">
+            <span class="field-hint" id="new-lanc-comprovante-status"></span>
+          </label>
+          <label class="field-full">Nota fiscal (opcional — PDF ou imagem)
+            <input type="file" id="new-lanc-notafiscal" accept="application/pdf,image/*">
+            <span class="field-hint" id="new-lanc-notafiscal-status"></span>
+          </label>
+          <label class="field-full also-tts-field">
+            <input type="checkbox" id="new-lanc-also-tts">
+            <span><strong>Também lançar na Caixa TTS MP</strong><small>Marque quando esse custo for pago pela sua conta TTS MP — cria automaticamente uma saída lá com os mesmos dados.</small></span>
+          </label>
+          <label class="field-full also-tts-field">
+            <input type="checkbox" id="new-lanc-also-asf">
+            <span><strong>Também lançar no Caixa Asfalto</strong><small>Marque quando esse custo for pago com o recurso do asfalto — cria uma saída no Caixa Asfalto (e não no TTS MP).</small></span>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="cancel-add-lanc" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-add-lanc" type="button">Adicionar lançamento</button>
+        </div>
+      </dialog>
+
+      <dialog id="modal-edit-lanc" class="modal">
+        <div class="modal-head"><h3>Editar lançamento</h3><button class="btn-icon" id="close-modal-edit-lanc" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-body">
+          <label>Data<input type="text" id="edit-lanc-date" placeholder="dd/mm/aaaa"></label>
+          <label>Valor (R$)<input type="text" id="edit-lanc-valor" placeholder="0,00"></label>
+          <label class="field-full">Descrição<input type="text" id="edit-lanc-desc"></label>
+          <label>Categoria
+            <select id="edit-lanc-cat"><option value="">Selecione a categoria…</option></select>
+            <span class="cat-preview"><span class="cat-legend-dot" id="edit-lanc-cat-dot"></span><span id="edit-lanc-cat-label">sem categoria</span></span>
+          </label>
+          <label>Fornecedor / destinatário<input type="text" id="edit-lanc-forn" list="forn-list"></label>
+          <label>Pago por<input type="text" id="edit-lanc-pagopor" list="pagopor-list" placeholder="OBRA"></label>
+          <label class="field-full reembolso-field" id="edit-lanc-reembolso-field" hidden>
+            <input type="checkbox" id="edit-lanc-reembolsado">
+            <span><strong>Já foi reembolsado pela obra</strong><small>Desmarque se o sócio ainda não recebeu de volta esse valor.</small></span>
+          </label>
+          <label class="field-full">Observação (opcional)<input type="text" id="edit-lanc-obs"></label>
+          <label class="field-full">Comprovante de pagamento (opcional — PDF ou imagem)
+            <input type="file" id="edit-lanc-comprovante" accept="application/pdf,image/*">
+            <span class="field-hint" id="edit-lanc-comprovante-status"></span>
+          </label>
+          <label class="field-full">Nota fiscal (opcional — PDF ou imagem)
+            <input type="file" id="edit-lanc-notafiscal" accept="application/pdf,image/*">
+            <span class="field-hint" id="edit-lanc-notafiscal-status"></span>
+          </label>
+          <label class="field-full also-tts-field">
+            <input type="checkbox" id="edit-lanc-also-tts">
+            <span><strong>Também lançar na Caixa TTS MP</strong><small id="edit-lanc-also-tts-hint">Marque para criar agora uma saída correspondente na Caixa TTS MP.</small></span>
+          </label>
+          <label class="field-full also-tts-field">
+            <input type="checkbox" id="edit-lanc-also-asf">
+            <span><strong>Também lançar no Caixa Asfalto</strong><small id="edit-lanc-also-asf-hint">Marque para criar agora uma saída correspondente no Caixa Asfalto.</small></span>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="btn-delete-edit-lanc" type="button" style="margin-right:auto;color:var(--crit);">Excluir lançamento</button>
+          <button class="btn btn-ghost" id="cancel-edit-lanc" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-save-edit-lanc" type="button">Salvar alterações</button>
+        </div>
+      </dialog>
+
+      <dialog id="modal-pdf-lanc" class="modal">
+        <div class="modal-head"><h3>Gerar relatório em PDF</h3><button class="btn-icon" id="close-modal-pdf-lanc" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-body">
+          <label class="field-full">Período
+            <select id="pdf-lanc-periodo"><option value="">Geral (todos os lançamentos)</option></select>
+            <span style="display:block;margin-top:4px;font-size:11px;color:var(--muted);font-weight:500;text-transform:none;letter-spacing:normal;">Escolha um mês para um relatório mais enxuto, ou "Geral" para o histórico completo.</span>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="cancel-pdf-lanc" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-gerar-pdf-lanc" type="button">Gerar PDF</button>
+        </div>
+      </dialog>
+    </div>
+  </section>
+
+  <!-- ================= TTS INTER ================= -->
+  <section class="tab-panel" id="panel-tts">
+    <div class="kpi-grid kpi-grid-compact" id="tts-summary"></div>
+    <div class="card">
+      <div class="toolbar">
+        <input type="search" id="filter-tts-search" placeholder="Buscar descrição, fornecedor...">
+        <select id="filter-tts-tipo">
+          <option value="">Entradas e saídas</option>
+          <option value="entrada">Só entradas</option>
+          <option value="saida">Só saídas</option>
+        </select>
+        <select id="sort-tts-order" title="Ordenar por data">
+          <option value="asc">Mais antigo → mais novo</option>
+          <option value="desc" selected>Mais novo → mais antigo</option>
+        </select>
+        <span class="spacer"></span>
+        <span class="result-count" id="tts-count"></span>
+        <button class="btn btn-ghost" id="btn-open-pdf-tts">📄 Gerar PDF</button>
+        <button class="btn btn-primary" id="btn-open-add-tts">+ Novo registro</button>
+      </div>
+      <div class="table-scroll">
+        <table class="ledger" id="table-tts">
+          <thead>
+            <tr>
+              <th class="col-date">Data</th>
+              <th>Descrição</th>
+              <th class="col-tipo">Tipo</th>
+              <th class="col-cat">Categoria</th>
+              <th>Destinatário</th>
+              <th class="col-valor">Valor</th>
+              <th class="col-acc">Acumulado</th>
+              <th>Observação</th>
+              <th class="col-actions"><span class="sr-only">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-tts">
+            <tr><td colspan="9" class="empty-note">Carregando…</td></tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5">Saldo do período filtrado</td>
+              <td class="tabular" id="tts-saldo-filtrado">R$ 0,00</td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <dialog id="modal-add-tts" class="modal">
+        <div class="modal-head"><h3>Novo registro — Caixa TTS MP</h3><button class="btn-icon" id="close-modal-tts" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-body">
+          <label>Data<input type="text" id="new-tts-date" placeholder="dd/mm/aaaa"></label>
+          <label>Tipo
+            <select id="new-tts-tipo">
+              <option value="saida">Saída (pagamento)</option>
+              <option value="entrada">Entrada (aporte / medição)</option>
+            </select>
+          </label>
+          <label class="field-full">Descrição<input type="text" id="new-tts-desc" placeholder="Ex.: Locação Motoniveladora"></label>
+          <label>Valor (R$)<input type="text" id="new-tts-valor" placeholder="0,00"></label>
+          <label>Categoria
+            <select id="new-tts-cat"><option value="">Selecione a categoria…</option></select>
+            <span class="cat-preview"><span class="cat-legend-dot" id="new-tts-cat-dot"></span><span id="new-tts-cat-label">sem categoria</span></span>
+          </label>
+          <label class="field-full">Destinatário<input type="text" id="new-tts-forn" list="forn-list" placeholder="Quem recebeu / quem aportou"></label>
+          <label class="field-full">Observação (opcional)<input type="text" id="new-tts-obs" placeholder="Detalhes adicionais"></label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="cancel-add-tts" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-add-tts" type="button">Adicionar registro</button>
+        </div>
+      </dialog>
+
+      <dialog id="modal-edit-tts" class="modal">
+        <div class="modal-head"><h3>Editar registro — Caixa TTS MP</h3><button class="btn-icon" id="close-modal-edit-tts" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-body">
+          <label>Data<input type="text" id="edit-tts-date" placeholder="dd/mm/aaaa"></label>
+          <label>Tipo
+            <select id="edit-tts-tipo">
+              <option value="saida">Saída (pagamento)</option>
+              <option value="entrada">Entrada (aporte / medição)</option>
+            </select>
+          </label>
+          <label class="field-full">Descrição<input type="text" id="edit-tts-desc"></label>
+          <label>Valor (R$)<input type="text" id="edit-tts-valor"></label>
+          <label>Categoria
+            <select id="edit-tts-cat"><option value="">Selecione a categoria…</option></select>
+            <span class="cat-preview"><span class="cat-legend-dot" id="edit-tts-cat-dot"></span><span id="edit-tts-cat-label">sem categoria</span></span>
+          </label>
+          <label class="field-full">Destinatário<input type="text" id="edit-tts-forn" list="forn-list"></label>
+          <label class="field-full">Observação (opcional)<input type="text" id="edit-tts-obs"></label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="btn-delete-edit-tts" type="button" style="margin-right:auto;color:var(--crit);">Excluir registro</button>
+          <button class="btn btn-ghost" id="cancel-edit-tts" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-save-edit-tts" type="button">Salvar alterações</button>
+        </div>
+      </dialog>
+
+      <dialog id="modal-pdf-tts" class="modal">
+        <div class="modal-head"><h3>Gerar relatório em PDF</h3><button class="btn-icon" id="close-modal-pdf-tts" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-body">
+          <label class="field-full">Período
+            <select id="pdf-tts-periodo"><option value="">Geral (todos os lançamentos)</option></select>
+            <span style="display:block;margin-top:4px;font-size:11px;color:var(--muted);font-weight:500;text-transform:none;letter-spacing:normal;">Escolha um mês para um relatório mais enxuto, ou "Geral" para o histórico completo.</span>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="cancel-pdf-tts" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-gerar-pdf-tts" type="button">Gerar PDF</button>
+        </div>
+      </dialog>
+    </div>
+  </section>
+
+  <!-- ================= CAIXA ASFALTO ================= -->
+  <section class="tab-panel" id="panel-asfalto">
+    <div class="kpi-grid kpi-grid-compact" id="asf-summary"></div>
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Caixa Asfalto</div>
+        <div class="card-note">Recurso recebido para pagar o serviço de asfalto. É um controle à parte: não soma nem desconta do saldo do Fluxo Caixa TTS MP.</div>
+      </div>
+      <div class="toolbar">
+        <input type="search" id="filter-asf-search" placeholder="Buscar descrição, fornecedor...">
+        <select id="filter-asf-tipo">
+          <option value="">Entradas e saídas</option>
+          <option value="entrada">Só entradas</option>
+          <option value="saida">Só saídas</option>
+        </select>
+        <select id="sort-asf-order" title="Ordenar por data">
+          <option value="asc">Mais antigo → mais novo</option>
+          <option value="desc" selected>Mais novo → mais antigo</option>
+        </select>
+        <span class="spacer"></span>
+        <span class="result-count" id="asf-count"></span>
+        <button class="btn btn-primary" id="btn-open-add-asf">+ Novo registro</button>
+      </div>
+      <div class="table-scroll">
+        <table class="ledger" id="table-asf">
+          <thead>
+            <tr>
+              <th class="col-date">Data</th>
+              <th>Descrição</th>
+              <th class="col-tipo">Tipo</th>
+              <th class="col-cat">Categoria</th>
+              <th>Destinatário</th>
+              <th class="col-valor">Valor</th>
+              <th class="col-acc">Saldo</th>
+              <th>Observação</th>
+              <th class="col-actions"><span class="sr-only">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-asf">
+            <tr><td colspan="9" class="empty-note">Carregando…</td></tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5">Saldo do período filtrado</td>
+              <td class="tabular" id="asf-saldo-filtrado">R$ 0,00</td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <dialog id="modal-add-asf" class="modal">
+        <div class="modal-head"><h3>Novo registro — Caixa Asfalto</h3><button class="btn-icon" id="close-modal-asf" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-body">
+          <label>Data<input type="text" id="new-asf-date" placeholder="dd/mm/aaaa"></label>
+          <label>Tipo
+            <select id="new-asf-tipo">
+              <option value="saida">Saída (pagamento)</option>
+              <option value="entrada">Entrada (recurso recebido)</option>
+            </select>
+          </label>
+          <label class="field-full">Descrição<input type="text" id="new-asf-desc" placeholder="Ex.: Pagamento fornecedor CBUQ"></label>
+          <label>Valor (R$)<input type="text" id="new-asf-valor" placeholder="0,00"></label>
+          <label>Categoria
+            <select id="new-asf-cat"><option value="">Selecione a categoria…</option></select>
+            <span class="cat-preview"><span class="cat-legend-dot" id="new-asf-cat-dot"></span><span id="new-asf-cat-label">sem categoria</span></span>
+          </label>
+          <label class="field-full">Destinatário<input type="text" id="new-asf-forn" list="forn-list" placeholder="Quem recebeu / quem enviou"></label>
+          <label class="field-full">Observação (opcional)<input type="text" id="new-asf-obs" placeholder="Detalhes adicionais"></label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="cancel-add-asf" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-add-asf" type="button">Adicionar registro</button>
+        </div>
+      </dialog>
+
+      <dialog id="modal-edit-asf" class="modal">
+        <div class="modal-head"><h3>Editar registro — Caixa Asfalto</h3><button class="btn-icon" id="close-modal-edit-asf" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-body">
+          <label>Data<input type="text" id="edit-asf-date" placeholder="dd/mm/aaaa"></label>
+          <label>Tipo
+            <select id="edit-asf-tipo">
+              <option value="saida">Saída (pagamento)</option>
+              <option value="entrada">Entrada (recurso recebido)</option>
+            </select>
+          </label>
+          <label class="field-full">Descrição<input type="text" id="edit-asf-desc"></label>
+          <label>Valor (R$)<input type="text" id="edit-asf-valor"></label>
+          <label>Categoria
+            <select id="edit-asf-cat"><option value="">Selecione a categoria…</option></select>
+            <span class="cat-preview"><span class="cat-legend-dot" id="edit-asf-cat-dot"></span><span id="edit-asf-cat-label">sem categoria</span></span>
+          </label>
+          <label class="field-full">Destinatário<input type="text" id="edit-asf-forn" list="forn-list"></label>
+          <label class="field-full">Observação (opcional)<input type="text" id="edit-asf-obs"></label>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="btn-delete-edit-asf" type="button" style="margin-right:auto;color:var(--crit);">Excluir registro</button>
+          <button class="btn btn-ghost" id="cancel-edit-asf" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-save-edit-asf" type="button">Salvar alterações</button>
+        </div>
+      </dialog>
+    </div>
+  </section>
+
+  <datalist id="forn-list"></datalist>
+  <datalist id="pagopor-list">
+    <option value="OBRA">
+  </datalist>
+
+  <div class="footnote">
+    <span>Dados gravados em banco de dados (Supabase) — mudanças ficam salvas para todos que acessarem este link.</span>
+    <span id="last-updated-note"></span>
+  </div>
+</div>
+
+<div id="pdf-report"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

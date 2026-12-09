@@ -1,14 +1,14 @@
 (function(){
   "use strict";
 
-  var SUPABASE_URL = 'TROCAR_URL_SUPABASE_CRECHE';
-  var SUPABASE_KEY = 'TROCAR_CHAVE_PUBLISHABLE_CRECHE';
+  var SUPABASE_URL = 'https://ivahlwvrwjrvvbwquykp.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_eZtoqGFCHqwNIFqIUpO0Yg_MmD4Vtur';
 
   if(!window.supabase){
     setConn('bad', 'Não foi possível carregar a biblioteca do Supabase (verifique sua conexão)');
     return;
   }
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'creche' } });
 
   /* ---------------- Auth guard: só entra quem estiver logado ---------------- */
   var appRootEl = document.getElementById('app-root');
@@ -400,5 +400,5 @@
     clearTimeout(realtimeTimer);
     realtimeTimer = setTimeout(loadAll, 500);
   }
-  sb.channel('public:frota').on('postgres_changes', {event:'*', schema:'public', table:'frota'}, scheduleReload).subscribe();
+  sb.channel('creche:frota').on('postgres_changes', {event:'*', schema:'creche', table:'frota'}, scheduleReload).subscribe();
 })();

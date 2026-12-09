@@ -251,8 +251,8 @@
 <script>
 (function(){
   "use strict";
-  var SUPABASE_URL = 'TROCAR_URL_SUPABASE_CRECHE';
-  var SUPABASE_KEY = 'TROCAR_CHAVE_PUBLISHABLE_CRECHE';
+  var SUPABASE_URL = 'https://ivahlwvrwjrvvbwquykp.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_eZtoqGFCHqwNIFqIUpO0Yg_MmD4Vtur';
   var BRL = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' });
 
   var loginView = document.getElementById('login-view');
@@ -275,7 +275,7 @@
     setStat('stat-frota', false, 'Abrir painel');
     return;
   }
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'creche' } });
 
   function loadStats(){
     sb.from('lancamentos').select('valor').then(function(res){

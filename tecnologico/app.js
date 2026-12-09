@@ -1,14 +1,14 @@
 (function(){
   "use strict";
 
-  var SUPABASE_URL = 'TROCAR_URL_SUPABASE_CRECHE';
-  var SUPABASE_KEY = 'TROCAR_CHAVE_PUBLISHABLE_CRECHE';
+  var SUPABASE_URL = 'https://ivahlwvrwjrvvbwquykp.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_eZtoqGFCHqwNIFqIUpO0Yg_MmD4Vtur';
 
   if(!window.supabase){
     setConn('bad', 'Não foi possível carregar a biblioteca do Supabase (verifique sua conexão)');
     return;
   }
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'creche' } });
 
   /* ---------------- Auth guard: só entra quem estiver logado ---------------- */
   var appRootEl = document.getElementById('app-root');
@@ -264,12 +264,12 @@
     var extMatch = /\.([a-zA-Z0-9]+)$/.exec(file.name);
     var ext = extMatch ? extMatch[1].toLowerCase() : 'bin';
     var path = 'ensaios/' + Date.now() + '-' + Math.random().toString(36).slice(2,8) + '.' + ext;
-    var res = await sb.storage.from('comprovantes').upload(path, file, { upsert: false, contentType: file.type || undefined });
+    var res = await sb.storage.from('comprovantes_creche').upload(path, file, { upsert: false, contentType: file.type || undefined });
     if(res.error){
       alert('Erro ao enviar arquivo: ' + res.error.message);
       return null;
     }
-    var pub = sb.storage.from('comprovantes').getPublicUrl(path);
+    var pub = sb.storage.from('comprovantes_creche').getPublicUrl(path);
     return { url: pub.data.publicUrl, nome: file.name };
   }
 
@@ -397,5 +397,5 @@
     clearTimeout(realtimeTimer);
     realtimeTimer = setTimeout(loadAll, 500);
   }
-  sb.channel('public:ensaios_tecnologicos').on('postgres_changes', {event:'*', schema:'public', table:'ensaios_tecnologicos'}, scheduleReload).subscribe();
+  sb.channel('creche:ensaios_tecnologicos').on('postgres_changes', {event:'*', schema:'creche', table:'ensaios_tecnologicos'}, scheduleReload).subscribe();
 })();

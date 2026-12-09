@@ -1,14 +1,14 @@
 (function(){
   "use strict";
 
-  var SUPABASE_URL = 'TROCAR_URL_SUPABASE_CRECHE';
-  var SUPABASE_KEY = 'TROCAR_CHAVE_PUBLISHABLE_CRECHE';
+  var SUPABASE_URL = 'https://ivahlwvrwjrvvbwquykp.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_eZtoqGFCHqwNIFqIUpO0Yg_MmD4Vtur';
 
   if(!window.supabase){
     setConn('bad', 'Não foi possível carregar a biblioteca do Supabase (verifique sua conexão)');
     return;
   }
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'creche' } });
 
   var frotaId = Number(new URLSearchParams(window.location.search).get('id'));
   if(!frotaId){ window.location.href = '../'; return; }
@@ -307,12 +307,12 @@
     var extMatch = /\.([a-zA-Z0-9]+)$/.exec(file.name);
     var ext = extMatch ? extMatch[1].toLowerCase() : 'pdf';
     var path = 'medicoes/' + Date.now() + '-' + Math.random().toString(36).slice(2,8) + '.' + ext;
-    var res = await sb.storage.from('comprovantes').upload(path, file, { upsert:false, contentType:file.type||undefined });
+    var res = await sb.storage.from('comprovantes_creche').upload(path, file, { upsert:false, contentType:file.type||undefined });
     if(res.error){
       alert('Erro ao enviar arquivo: ' + res.error.message);
       return null;
     }
-    var pub = sb.storage.from('comprovantes').getPublicUrl(path);
+    var pub = sb.storage.from('comprovantes_creche').getPublicUrl(path);
     return { url: pub.data.publicUrl, nome: file.name };
   }
 
@@ -753,8 +753,8 @@
     clearTimeout(realtimeTimer);
     realtimeTimer = setTimeout(loadAll, 500);
   }
-  sb.channel('public:frota').on('postgres_changes', {event:'*', schema:'public', table:'frota'}, scheduleReload).subscribe();
-  sb.channel('public:frota_medicoes').on('postgres_changes', {event:'*', schema:'public', table:'frota_medicoes'}, function(){
+  sb.channel('creche:frota').on('postgres_changes', {event:'*', schema:'creche', table:'frota'}, scheduleReload).subscribe();
+  sb.channel('creche:frota_medicoes').on('postgres_changes', {event:'*', schema:'creche', table:'frota_medicoes'}, function(){
     loadMedicoes();
   }).subscribe();
 })();

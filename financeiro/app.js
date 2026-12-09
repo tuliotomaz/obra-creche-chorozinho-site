@@ -1,14 +1,14 @@
 (function(){
   "use strict";
 
-  var SUPABASE_URL = 'TROCAR_URL_SUPABASE_CRECHE';
-  var SUPABASE_KEY = 'TROCAR_CHAVE_PUBLISHABLE_CRECHE';
+  var SUPABASE_URL = 'https://ivahlwvrwjrvvbwquykp.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_eZtoqGFCHqwNIFqIUpO0Yg_MmD4Vtur';
 
   if(!window.supabase){
     setConn('bad', 'Não foi possível carregar a biblioteca do Supabase (verifique sua conexão)');
     return;
   }
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'creche' } });
 
   /* ---------------- Auth guard: só entra quem estiver logado ---------------- */
   var appRootEl = document.getElementById('app-root');
@@ -731,12 +731,12 @@
     var extMatch = /\.([a-zA-Z0-9]+)$/.exec(file.name);
     var ext = extMatch ? extMatch[1].toLowerCase() : 'bin';
     var path = 'lancamentos/' + Date.now() + '-' + Math.random().toString(36).slice(2,8) + '.' + ext;
-    var res = await sb.storage.from('comprovantes').upload(path, file, { upsert: false, contentType: file.type || undefined });
+    var res = await sb.storage.from('comprovantes_creche').upload(path, file, { upsert: false, contentType: file.type || undefined });
     if(res.error){
       alert('Erro ao enviar comprovante: ' + res.error.message + '\n\n(Se a mensagem falar em "bucket not found", ainda falta rodar a migração SQL de comprovantes no Supabase.)');
       return null;
     }
-    var pub = sb.storage.from('comprovantes').getPublicUrl(path);
+    var pub = sb.storage.from('comprovantes_creche').getPublicUrl(path);
     return { url: pub.data.publicUrl, nome: file.name };
   }
 
@@ -1400,7 +1400,7 @@
     clearTimeout(realtimeTimer);
     realtimeTimer = setTimeout(loadAll, 500);
   }
-  sb.channel('public:lancamentos').on('postgres_changes', {event:'*', schema:'public', table:'lancamentos'}, scheduleReload).subscribe();
-  sb.channel('public:tts_inter').on('postgres_changes', {event:'*', schema:'public', table:'tts_inter'}, scheduleReload).subscribe();
-  sb.channel('public:caixa_asfalto').on('postgres_changes', {event:'*', schema:'public', table:'caixa_asfalto'}, scheduleReload).subscribe();
+  sb.channel('creche:lancamentos').on('postgres_changes', {event:'*', schema:'creche', table:'lancamentos'}, scheduleReload).subscribe();
+  sb.channel('creche:tts_inter').on('postgres_changes', {event:'*', schema:'creche', table:'tts_inter'}, scheduleReload).subscribe();
+  sb.channel('creche:caixa_asfalto').on('postgres_changes', {event:'*', schema:'creche', table:'caixa_asfalto'}, scheduleReload).subscribe();
 })();

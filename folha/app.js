@@ -1,14 +1,14 @@
 (function(){
   "use strict";
 
-  var SUPABASE_URL = 'TROCAR_URL_SUPABASE_CRECHE';
-  var SUPABASE_KEY = 'TROCAR_CHAVE_PUBLISHABLE_CRECHE';
+  var SUPABASE_URL = 'https://ivahlwvrwjrvvbwquykp.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_eZtoqGFCHqwNIFqIUpO0Yg_MmD4Vtur';
 
   if(!window.supabase){
     setConn('bad', 'Não foi possível carregar a biblioteca do Supabase (verifique sua conexão)');
     return;
   }
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'creche' } });
 
   /* ---------------- Auth guard: só entra quem estiver logado ---------------- */
   var appRootEl = document.getElementById('app-root');
@@ -695,8 +695,8 @@
       if(currentFolhaId) loadFolhaItens(currentFolhaId);
     }, 500);
   }
-  sb.channel('public:colaboradores').on('postgres_changes', {event:'*', schema:'public', table:'colaboradores'}, scheduleReload).subscribe();
-  sb.channel('public:folhas').on('postgres_changes', {event:'*', schema:'public', table:'folhas'}, scheduleReload).subscribe();
-  sb.channel('public:folha_itens').on('postgres_changes', {event:'*', schema:'public', table:'folha_itens'}, scheduleReload).subscribe();
-  sb.channel('public:folha_parametros').on('postgres_changes', {event:'*', schema:'public', table:'folha_parametros'}, scheduleReload).subscribe();
+  sb.channel('creche:colaboradores').on('postgres_changes', {event:'*', schema:'creche', table:'colaboradores'}, scheduleReload).subscribe();
+  sb.channel('creche:folhas').on('postgres_changes', {event:'*', schema:'creche', table:'folhas'}, scheduleReload).subscribe();
+  sb.channel('creche:folha_itens').on('postgres_changes', {event:'*', schema:'creche', table:'folha_itens'}, scheduleReload).subscribe();
+  sb.channel('creche:folha_parametros').on('postgres_changes', {event:'*', schema:'creche', table:'folha_parametros'}, scheduleReload).subscribe();
 })();

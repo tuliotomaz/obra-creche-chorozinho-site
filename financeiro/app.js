@@ -56,21 +56,32 @@
   }
 
   var CATEGORY_COLORS = {
-    "MAQUINÁRIO":      "#2a78d6",
-    "ASFÁLTICOS":      "#4a3aa7",
-    "LIG. IMPRIMAÇÃO": "#6a4fb0",
-    "LIG. RR2C":       "#9c4f96",
-    "INSU. AGREGADOS": "#a15c2e",
-    "COMBUSTÍVEL":     "#eb6834",
-    "FOLHA":           "#1baf7a",
-    "ALIMENTAÇÃO":     "#d99a00",
-    "MATERIAL":        "#3452a3",
-    "EQUIPAMENTOS":    "#e87ba4",
-    "TERCEIRIZADO":    "#c23b6b",
-    "ALOJAMENTO":      "#1f8a3b",
-    "FERRAMENTAS":     "#5b6b8f",
-    "E.P.I":           "#d03b3b",
-    "OUTROS":          "#7a7871"
+    /* Categorias de edificação (Creche) */
+    "CIMENTO E ARGAMASSA":  "#6b7280",
+    "AREIA E BRITA":        "#a15c2e",
+    "AÇO E FERRAGENS":      "#2a78d6",
+    "CONCRETO USINADO":     "#4a3aa7",
+    "BLOCOS E TIJOLOS":     "#c2571a",
+    "MADEIRA E FORMAS":     "#8a6a2f",
+    "COBERTURA":            "#0e8a9a",
+    "ESQUADRIAS":           "#6a4fb0",
+    "INST. ELÉTRICAS":      "#d99a00",
+    "INST. HIDROSSANITÁRIAS": "#1f6fb2",
+    "REVESTIMENTOS E PISOS": "#9c4f96",
+    "LOUÇAS E METAIS":      "#3f8f8a",
+    "PINTURA":              "#e87ba4",
+    "MATERIAL":             "#3452a3",
+    "EQUIPAMENTOS":         "#5d7c2f",
+    "FERRAMENTAS":          "#5b6b8f",
+    "FRETE":                "#b5651d",
+    "COMBUSTÍVEL":          "#eb6834",
+    "FOLHA":                "#1baf7a",
+    "TERCEIRIZADO":         "#c23b6b",
+    "E.P.I":                "#d03b3b",
+    "ALIMENTAÇÃO":          "#b8860b",
+    "ALOJAMENTO":           "#1f8a3b",
+    "ADMINISTRATIVO":       "#475569",
+    "OUTROS":               "#7a7871"
   };
   var FALLBACK_PALETTE = ["#2a78d6","#eb6834","#1baf7a","#d99a00","#e87ba4","#1f8a3b","#4a3aa7","#c23b6b","#3452a3","#a15c2e","#5b6b8f","#d03b3b"];
   function categoryColor(name){

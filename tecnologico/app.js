@@ -282,8 +282,7 @@
   /* ---------------- Modal: novo ensaio ---------------- */
   var modalAdd = document.getElementById('modal-add');
   document.getElementById('btn-open-add').addEventListener('click', function(){
-    var hojeD = new Date();
-    document.getElementById('new-data').value = String(hojeD.getDate()).padStart(2,'0') + '/' + String(hojeD.getMonth()+1).padStart(2,'0') + '/' + hojeD.getFullYear();
+    document.getElementById('new-data').value = '';
     document.getElementById('new-estaca').value = '';
     document.getElementById('new-resultado').value = '';
     document.getElementById('new-obs').value = '';

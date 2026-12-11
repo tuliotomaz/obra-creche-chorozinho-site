@@ -143,16 +143,48 @@
   .app[data-tab="dashboard"] .tab-btn[data-tab-target="dashboard"],
   .app[data-tab="lancamentos"] .tab-btn[data-tab-target="lancamentos"],
   .app[data-tab="tts"] .tab-btn[data-tab-target="tts"],
-  .app[data-tab="asfalto"] .tab-btn[data-tab-target="asfalto"]{
+  .app[data-tab="aportes"] .tab-btn[data-tab-target="aportes"],
+  .app[data-tab="resumo"] .tab-btn[data-tab-target="resumo"]{
     color:var(--accent); border-bottom-color:var(--accent);
   }
   .tab-panel{ display:none; }
   .app[data-tab="dashboard"] #panel-dashboard,
   .app[data-tab="lancamentos"] #panel-lancamentos,
   .app[data-tab="tts"] #panel-tts,
-  .app[data-tab="asfalto"] #panel-asfalto{
+  .app[data-tab="aportes"] #panel-aportes,
+  .app[data-tab="resumo"] #panel-resumo{
     display:block; animation:fade .18s ease;
   }
+
+  /* Resumo do período (pensado para tirar print e mandar no grupo dos sócios) */
+  .resumo-field{ display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--ink-2); text-transform:uppercase; letter-spacing:.04em; }
+  .resumo-field input{ font-family:inherit; font-size:13px; font-weight:600; text-transform:none; letter-spacing:normal; width:104px; padding:7px 10px; border-radius:7px; border:1px solid var(--border); background:var(--surface); color:var(--ink); }
+  .resumo-hint{ font-size:12px; color:var(--muted); margin-top:-4px; }
+  .resumo-hint.crit{ color:var(--crit); }
+  .resumo-card{ max-width:760px; margin:0 auto 16px; }
+  .resumo-titulo{ font-size:19px; font-weight:800; letter-spacing:-0.01em; margin:0 0 2px; }
+  .resumo-sub{ font-size:12.5px; color:var(--ink-2); margin-bottom:14px; }
+  .resumo-total{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:12px 14px; background:var(--surface-2); border-radius:10px; margin-bottom:14px; }
+  .resumo-total span{ font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  .resumo-total strong{ font-size:24px; font-weight:800; }
+  .resumo-socio{ border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  .resumo-socio-head{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .resumo-socio-nome{ font-size:15.5px; font-weight:800; }
+  .resumo-nums{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+  .resumo-nums > div{ background:var(--surface-2); border-radius:8px; padding:8px 10px; min-width:0; }
+  .resumo-nums small{ display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; }
+  .resumo-nums b{ font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .resumo-nums b.good{ color:var(--good); }
+  .resumo-nums b.crit{ color:var(--crit); }
+  .resumo-bar{ height:10px; background:var(--surface-2); border-radius:6px; overflow:hidden; margin-bottom:10px; }
+  .resumo-bar > i{ display:block; height:100%; background:var(--accent); border-radius:6px; }
+  .resumo-itens{ width:100%; border-collapse:collapse; font-size:12.5px; }
+  .resumo-itens td{ padding:5px 4px; border-top:1px solid var(--border); vertical-align:top; }
+  .resumo-itens td.v{ text-align:right; white-space:nowrap; font-weight:700; font-variant-numeric:tabular-nums; }
+  .resumo-itens td.c{ color:var(--muted); font-size:11.5px; }
+  .resumo-vazio{ font-size:12.5px; color:var(--muted); padding:4px 0; }
+  .resumo-obra{ border-style:dashed; }
+  @media (max-width:560px){ .resumo-nums{ grid-template-columns:1fr; } }
   @keyframes fade{ from{opacity:0; transform:translateY(2px);} to{opacity:1; transform:none;} }
   @media (prefers-reduced-motion:reduce){ .tab-panel{ animation:none !important; } }
 
@@ -288,7 +320,7 @@
   }
   .pagopor-pill.pendente{ background:var(--crit-soft); color:var(--crit); }
   .pagopor-pill.reembolsado{ background:var(--good-soft); color:var(--good); }
-
+  .pagopor-pill.parcial{ background:#fff1cc; color:#8a5a00; }
   .cat-legend-dot{ width:9px; height:9px; border-radius:50%; flex:none; }
 
   .tipo-toggle{
@@ -441,7 +473,7 @@
     <div>
       <div class="brand-eyebrow"><a href="../" style="color:inherit;">← Creche Chorozinho</a> · CE — Creche</div>
       <h1 class="brand-title">Controle de Custos</h1>
-      <div class="brand-sub">Lançamentos e caixa TTS MP em um só lugar, com gravação em banco de dados real.</div>
+      <div class="brand-sub">Lançamentos e caixa TTS Inter em um só lugar, com gravação em banco de dados real.</div>
     </div>
     <div class="header-actions">
       <div class="status-chip"><span class="status-dot" id="conn-dot"></span><span id="conn-text">Conectando…</span></div>
@@ -452,8 +484,9 @@
   <nav class="tabs" role="tablist">
     <button class="tab-btn" data-tab-target="dashboard" role="tab">Dashboard</button>
     <button class="tab-btn tab-btn-2line" data-tab-target="lancamentos" role="tab"><span>Lançamentos Obra</span><span class="tab-btn-sub">(Geral)</span></button>
-    <button class="tab-btn tab-btn-2line" data-tab-target="tts" role="tab"><span>Fluxo Caixa</span><span class="tab-btn-sub">TTS - MP</span></button>
-    <button class="tab-btn tab-btn-2line" data-tab-target="asfalto" role="tab"><span>Caixa Asfalto</span><span class="tab-btn-sub">Serviço de asfalto</span></button>
+    <button class="tab-btn tab-btn-2line" data-tab-target="tts" role="tab"><span>Fluxo Caixa</span><span class="tab-btn-sub">TTS - Inter</span></button>
+    <button class="tab-btn tab-btn-2line" data-tab-target="aportes" role="tab"><span>Aportes dos Sócios</span><span class="tab-btn-sub">Empréstimos à obra</span></button>
+    <button class="tab-btn tab-btn-2line" data-tab-target="resumo" role="tab"><span>Resumo do Período</span><span class="tab-btn-sub">Pagamentos × aportes</span></button>
   </nav>
 
   <!-- ================= DASHBOARD ================= -->
@@ -487,7 +520,7 @@
       </div>
       <div class="card">
         <div class="card-head">
-          <div class="card-title">Caixa TTS MP</div>
+          <div class="card-title">Caixa TTS Inter</div>
           <div class="card-note">Entradas × saídas da conta administrada</div>
         </div>
         <div class="cmp-row"><div class="cmp-bars" id="chart-tts-cmp"></div></div>
@@ -504,6 +537,14 @@
         <div class="card-note" id="reembolsos-total-note"></div>
       </div>
       <div class="barchart" id="reembolsos-list"></div>
+    </div>
+
+    <div class="card" id="aportes-card" hidden>
+      <div class="card-head">
+        <div class="card-title">Aportes dos sócios a devolver</div>
+        <div class="card-note" id="aportes-total-note"></div>
+      </div>
+      <div class="barchart" id="aportes-list"></div>
     </div>
 
     <div class="card" id="alerts-card" hidden>
@@ -575,7 +616,7 @@
       <dialog id="modal-add-lanc" class="modal">
         <div class="modal-head"><h3>Novo lançamento</h3><button class="btn-icon" id="close-modal-lanc" type="button" aria-label="Fechar">&times;</button></div>
         <div class="modal-body">
-          <label>Data<input type="text" id="new-lanc-date" placeholder="dd/mm/aaaa"></label>
+          <label>Data<input type="text" id="new-lanc-date" placeholder="dd/mm/aaaa"><span class="field-hint">Já vem com hoje. Digite só o dia (ex.: 12) para usar o mês atual.</span></label>
           <label>Valor (R$)<input type="text" id="new-lanc-valor" placeholder="0,00"></label>
           <label class="field-full">Descrição<input type="text" id="new-lanc-desc" placeholder="Ex.: Abastecimento Motoniveladora"></label>
           <label>Categoria
@@ -599,11 +640,7 @@
           </label>
           <label class="field-full also-tts-field">
             <input type="checkbox" id="new-lanc-also-tts">
-            <span><strong>Também lançar na Caixa TTS MP</strong><small>Marque quando esse custo for pago pela sua conta TTS MP — cria automaticamente uma saída lá com os mesmos dados.</small></span>
-          </label>
-          <label class="field-full also-tts-field">
-            <input type="checkbox" id="new-lanc-also-asf">
-            <span><strong>Também lançar no Caixa Asfalto</strong><small>Marque quando esse custo for pago com o recurso do asfalto — cria uma saída no Caixa Asfalto (e não no TTS MP).</small></span>
+            <span><strong>Também lançar na Caixa TTS Inter</strong><small>Marque quando esse custo for pago pela sua conta TTS Inter — cria automaticamente uma saída lá com os mesmos dados.</small></span>
           </label>
         </div>
         <div class="modal-actions">
@@ -639,11 +676,7 @@
           </label>
           <label class="field-full also-tts-field">
             <input type="checkbox" id="edit-lanc-also-tts">
-            <span><strong>Também lançar na Caixa TTS MP</strong><small id="edit-lanc-also-tts-hint">Marque para criar agora uma saída correspondente na Caixa TTS MP.</small></span>
-          </label>
-          <label class="field-full also-tts-field">
-            <input type="checkbox" id="edit-lanc-also-asf">
-            <span><strong>Também lançar no Caixa Asfalto</strong><small id="edit-lanc-also-asf-hint">Marque para criar agora uma saída correspondente no Caixa Asfalto.</small></span>
+            <span><strong>Também lançar na Caixa TTS Inter</strong><small id="edit-lanc-also-tts-hint">Marque para criar agora uma saída correspondente na Caixa TTS Inter.</small></span>
           </label>
         </div>
         <div class="modal-actions">
@@ -718,9 +751,9 @@
       </div>
 
       <dialog id="modal-add-tts" class="modal">
-        <div class="modal-head"><h3>Novo registro — Caixa TTS MP</h3><button class="btn-icon" id="close-modal-tts" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-head"><h3>Novo registro — Caixa TTS Inter</h3><button class="btn-icon" id="close-modal-tts" type="button" aria-label="Fechar">&times;</button></div>
         <div class="modal-body">
-          <label>Data<input type="text" id="new-tts-date" placeholder="dd/mm/aaaa"></label>
+          <label>Data<input type="text" id="new-tts-date" placeholder="dd/mm/aaaa"><span class="field-hint">Já vem com hoje. Digite só o dia (ex.: 12) para usar o mês atual.</span></label>
           <label>Tipo
             <select id="new-tts-tipo">
               <option value="saida">Saída (pagamento)</option>
@@ -743,7 +776,7 @@
       </dialog>
 
       <dialog id="modal-edit-tts" class="modal">
-        <div class="modal-head"><h3>Editar registro — Caixa TTS MP</h3><button class="btn-icon" id="close-modal-edit-tts" type="button" aria-label="Fechar">&times;</button></div>
+        <div class="modal-head"><h3>Editar registro — Caixa TTS Inter</h3><button class="btn-icon" id="close-modal-edit-tts" type="button" aria-label="Fechar">&times;</button></div>
         <div class="modal-body">
           <label>Data<input type="text" id="edit-tts-date" placeholder="dd/mm/aaaa"></label>
           <label>Tipo
@@ -784,113 +817,141 @@
     </div>
   </section>
 
-  <!-- ================= CAIXA ASFALTO ================= -->
-  <section class="tab-panel" id="panel-asfalto">
-    <div class="kpi-grid kpi-grid-compact" id="asf-summary"></div>
+  <!-- ================= RESUMO DO PERÍODO ================= -->
+  <section class="tab-panel" id="panel-resumo">
     <div class="card">
-      <div class="card-head">
-        <div class="card-title">Caixa Asfalto</div>
-        <div class="card-note">Recurso recebido para pagar o serviço de asfalto. É um controle à parte: não soma nem desconta do saldo do Fluxo Caixa TTS MP.</div>
-      </div>
       <div class="toolbar">
-        <input type="search" id="filter-asf-search" placeholder="Buscar descrição, fornecedor...">
-        <select id="filter-asf-tipo">
-          <option value="">Entradas e saídas</option>
-          <option value="entrada">Só entradas</option>
-          <option value="saida">Só saídas</option>
+        <label class="resumo-field">De <input type="text" id="resumo-de" placeholder="dd/mm/aaaa"></label>
+        <label class="resumo-field">Até <input type="text" id="resumo-ate" placeholder="dd/mm/aaaa"></label>
+        <button class="btn btn-ghost" type="button" data-resumo-preset="hoje">Hoje</button>
+        <button class="btn btn-ghost" type="button" data-resumo-preset="ontem">Ontem</button>
+        <button class="btn btn-ghost" type="button" data-resumo-preset="7dias">7 dias</button>
+        <button class="btn btn-ghost" type="button" data-resumo-preset="mes">Este mês</button>
+        <span class="spacer"></span>
+        <label class="resumo-field" style="text-transform:none;letter-spacing:normal;"><input type="checkbox" id="resumo-lista" checked style="width:auto;"> Mostrar a lista de pagamentos</label>
+        <button class="btn btn-primary" type="button" id="btn-resumo-copiar">📋 Copiar texto p/ WhatsApp</button>
+      </div>
+      <div class="resumo-hint" id="resumo-hint">Escolha o período. Para o dia de hoje basta clicar em “Hoje”. Dica: tire um print do quadro abaixo para mandar no grupo dos sócios.</div>
+    </div>
+    <div class="card resumo-card" id="resumo-saida"></div>
+  </section>
+
+  <!-- ================= APORTES DOS SÓCIOS ================= -->
+  <section class="tab-panel" id="panel-aportes">
+    <div class="kpi-grid kpi-grid-compact" id="aportes-summary"></div>
+
+    <div class="card" id="aportes-socios-card" hidden>
+      <div class="card-head">
+        <div class="card-title">Posição por sócio</div>
+        <div class="card-note">Quanto cada sócio já colocou e quanto ainda falta devolver</div>
+      </div>
+      <div class="table-scroll">
+        <table class="ledger" style="min-width:520px;">
+          <thead>
+            <tr>
+              <th>Sócio</th>
+              <th class="col-valor" style="width:130px;">Aportado</th>
+              <th class="col-valor" style="width:130px;">Devolvido</th>
+              <th class="col-valor" style="width:130px;">A devolver</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-aportes-socios"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <input type="search" id="filter-aporte-search" placeholder="Buscar sócio ou observação...">
+        <select id="filter-aporte-socio"><option value="">Todos os sócios</option></select>
+        <select id="filter-aporte-status">
+          <option value="">Todos os status</option>
+          <option value="aberto">A devolver (pendente ou parcial)</option>
+          <option value="pendente">Pendentes</option>
+          <option value="parcial">Devolvidos em parte</option>
+          <option value="quitado">Totalmente devolvidos</option>
         </select>
-        <select id="sort-asf-order" title="Ordenar por data">
+        <select id="sort-aporte-order" title="Ordenar por data">
           <option value="asc">Mais antigo → mais novo</option>
           <option value="desc" selected>Mais novo → mais antigo</option>
         </select>
         <span class="spacer"></span>
-        <span class="result-count" id="asf-count"></span>
-        <button class="btn btn-primary" id="btn-open-add-asf">+ Novo registro</button>
+        <span class="result-count" id="aportes-count"></span>
+        <button class="btn btn-primary" id="btn-open-add-aporte">+ Novo aporte</button>
       </div>
       <div class="table-scroll">
-        <table class="ledger" id="table-asf">
+        <table class="ledger" id="table-aportes" style="min-width:820px;">
           <thead>
             <tr>
               <th class="col-date">Data</th>
-              <th>Descrição</th>
-              <th class="col-tipo">Tipo</th>
-              <th class="col-cat">Categoria</th>
-              <th>Destinatário</th>
-              <th class="col-valor">Valor</th>
-              <th class="col-acc">Saldo</th>
+              <th>Sócio</th>
+              <th class="col-valor">Aportado</th>
+              <th style="width:200px;">Devolução</th>
+              <th class="col-valor" style="width:110px;">A devolver</th>
               <th>Observação</th>
               <th class="col-actions"><span class="sr-only">Ações</span></th>
             </tr>
           </thead>
-          <tbody id="tbody-asf">
-            <tr><td colspan="9" class="empty-note">Carregando…</td></tr>
+          <tbody id="tbody-aportes">
+            <tr><td colspan="7" class="empty-note">Carregando…</td></tr>
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="5">Saldo do período filtrado</td>
-              <td class="tabular" id="asf-saldo-filtrado">R$ 0,00</td>
-              <td colspan="3"></td>
+              <td colspan="2">Total do filtro</td>
+              <td class="tabular" id="aportes-total-filtrado" style="text-align:right;">R$ 0,00</td>
+              <td></td>
+              <td class="tabular" id="aportes-devolver-filtrado" style="text-align:right;">R$ 0,00</td>
+              <td colspan="2"></td>
             </tr>
           </tfoot>
         </table>
       </div>
+      <p class="field-hint" style="margin-top:10px;">Aqui ficam só os empréstimos dos sócios para a obra — não entram no Fluxo Caixa nem nos custos. Clique no status da devolução para marcar como devolvido (ou desfazer); para devolução parcial, use o lápis.</p>
 
-      <dialog id="modal-add-asf" class="modal">
-        <div class="modal-head"><h3>Novo registro — Caixa Asfalto</h3><button class="btn-icon" id="close-modal-asf" type="button" aria-label="Fechar">&times;</button></div>
+      <dialog id="modal-add-aporte" class="modal">
+        <div class="modal-head"><h3>Novo aporte de sócio</h3><button class="btn-icon" id="close-modal-add-aporte" type="button" aria-label="Fechar">&times;</button></div>
         <div class="modal-body">
-          <label>Data<input type="text" id="new-asf-date" placeholder="dd/mm/aaaa"></label>
-          <label>Tipo
-            <select id="new-asf-tipo">
-              <option value="saida">Saída (pagamento)</option>
-              <option value="entrada">Entrada (recurso recebido)</option>
-            </select>
-          </label>
-          <label class="field-full">Descrição<input type="text" id="new-asf-desc" placeholder="Ex.: Pagamento fornecedor CBUQ"></label>
-          <label>Valor (R$)<input type="text" id="new-asf-valor" placeholder="0,00"></label>
-          <label>Categoria
-            <select id="new-asf-cat"><option value="">Selecione a categoria…</option></select>
-            <span class="cat-preview"><span class="cat-legend-dot" id="new-asf-cat-dot"></span><span id="new-asf-cat-label">sem categoria</span></span>
-          </label>
-          <label class="field-full">Destinatário<input type="text" id="new-asf-forn" list="forn-list" placeholder="Quem recebeu / quem enviou"></label>
-          <label class="field-full">Observação (opcional)<input type="text" id="new-asf-obs" placeholder="Detalhes adicionais"></label>
+          <label>Data do aporte<input type="text" id="new-aporte-date" placeholder="dd/mm/aaaa"><span class="field-hint">Já vem com hoje. Digite só o dia (ex.: 12) para usar o mês atual.</span></label>
+          <label>Valor (R$)<input type="text" id="new-aporte-valor" placeholder="0,00" inputmode="decimal"></label>
+          <label class="field-full">Sócio<input type="text" id="new-aporte-socio" list="socio-list" placeholder="Quem colocou o dinheiro"></label>
+          <label class="field-full">Observação (opcional)<input type="text" id="new-aporte-obs" placeholder="Ex.: para folha de novembro"></label>
         </div>
         <div class="modal-actions">
-          <button class="btn btn-ghost" id="cancel-add-asf" type="button">Cancelar</button>
-          <button class="btn btn-primary" id="btn-add-asf" type="button">Adicionar registro</button>
+          <button class="btn btn-ghost" id="cancel-add-aporte" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-add-aporte" type="button">Adicionar aporte</button>
         </div>
       </dialog>
 
-      <dialog id="modal-edit-asf" class="modal">
-        <div class="modal-head"><h3>Editar registro — Caixa Asfalto</h3><button class="btn-icon" id="close-modal-edit-asf" type="button" aria-label="Fechar">&times;</button></div>
+      <dialog id="modal-edit-aporte" class="modal">
+        <div class="modal-head"><h3>Editar aporte</h3><button class="btn-icon" id="close-modal-edit-aporte" type="button" aria-label="Fechar">&times;</button></div>
         <div class="modal-body">
-          <label>Data<input type="text" id="edit-asf-date" placeholder="dd/mm/aaaa"></label>
-          <label>Tipo
-            <select id="edit-asf-tipo">
-              <option value="saida">Saída (pagamento)</option>
-              <option value="entrada">Entrada (recurso recebido)</option>
-            </select>
-          </label>
-          <label class="field-full">Descrição<input type="text" id="edit-asf-desc"></label>
-          <label>Valor (R$)<input type="text" id="edit-asf-valor"></label>
-          <label>Categoria
-            <select id="edit-asf-cat"><option value="">Selecione a categoria…</option></select>
-            <span class="cat-preview"><span class="cat-legend-dot" id="edit-asf-cat-dot"></span><span id="edit-asf-cat-label">sem categoria</span></span>
-          </label>
-          <label class="field-full">Destinatário<input type="text" id="edit-asf-forn" list="forn-list"></label>
-          <label class="field-full">Observação (opcional)<input type="text" id="edit-asf-obs"></label>
+          <label>Data do aporte<input type="text" id="edit-aporte-date" placeholder="dd/mm/aaaa"></label>
+          <label>Valor aportado (R$)<input type="text" id="edit-aporte-valor" inputmode="decimal"></label>
+          <label class="field-full">Sócio<input type="text" id="edit-aporte-socio" list="socio-list"></label>
+          <label>Já devolvido (R$)<input type="text" id="edit-aporte-devolvido" placeholder="0,00" inputmode="decimal"><span class="field-hint">0 = ainda não devolvido. Pode ser parcial.</span></label>
+          <label>Data da devolução<input type="text" id="edit-aporte-devdate" placeholder="dd/mm/aaaa"><span class="field-hint">Vazia = hoje, se houver valor devolvido.</span></label>
+          <label class="field-full">Observação (opcional)<input type="text" id="edit-aporte-obs"></label>
         </div>
         <div class="modal-actions">
-          <button class="btn btn-ghost" id="btn-delete-edit-asf" type="button" style="margin-right:auto;color:var(--crit);">Excluir registro</button>
-          <button class="btn btn-ghost" id="cancel-edit-asf" type="button">Cancelar</button>
-          <button class="btn btn-primary" id="btn-save-edit-asf" type="button">Salvar alterações</button>
+          <button class="btn btn-ghost" id="btn-delete-edit-aporte" type="button" style="margin-right:auto;color:var(--crit);">Excluir aporte</button>
+          <button class="btn btn-ghost" id="cancel-edit-aporte" type="button">Cancelar</button>
+          <button class="btn btn-primary" id="btn-save-edit-aporte" type="button">Salvar alterações</button>
         </div>
       </dialog>
     </div>
   </section>
 
+  <datalist id="socio-list">
+    <option value="Tulio Soares">
+    <option value="Carlos Alexandre">
+    <option value="Xavier Filho">
+  </datalist>
   <datalist id="forn-list"></datalist>
   <datalist id="pagopor-list">
     <option value="OBRA">
+    <option value="Tulio Soares">
+    <option value="Carlos Alexandre">
+    <option value="Xavier Filho">
   </datalist>
 
   <div class="footnote">

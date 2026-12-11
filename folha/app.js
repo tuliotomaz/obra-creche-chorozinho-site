@@ -560,7 +560,7 @@
 
     var html = '';
     html += '<div class="pdf-cover">';
-    html += '<div><div class="pdf-cover-brand">🏗️ Creche Chorozinho</div><h1>Relatório de Folha de Pagamento</h1><div class="pdf-sub">'+escapeHtml(folhaLabel(f))+(f.data_pagamento?' · Pagamento em '+fmtDateBR(f.data_pagamento):'')+' · '+folhaItens.length+' colaborador(es)</div></div>';
+    html += '<div><div class="pdf-cover-brand">🏗️ Obra Creche Chorozinho</div><h1>Relatório de Folha de Pagamento</h1><div class="pdf-sub">'+escapeHtml(folhaLabel(f))+(f.data_pagamento?' · Pagamento em '+fmtDateBR(f.data_pagamento):'')+' · '+folhaItens.length+' colaborador(es)</div></div>';
     var agora = new Date();
     html += '<div class="pdf-meta">Gerado em<br>'+agora.toLocaleDateString('pt-BR')+' às '+agora.toLocaleTimeString('pt-BR')+'</div>';
     html += '</div>';
@@ -578,7 +578,7 @@
     html += ledgerRows ? ('<table>'+ledgerColgroup+'<thead>'+ledgerHead+'</thead><tbody>'+ledgerRows+'</tbody></table>') : '<div style="font-size:11px;color:#8b897f;">Nenhum colaborador nesta folha.</div>';
     html += '</div>';
 
-    html += '<div class="pdf-footer"><span>Relatório gerado automaticamente pelo sistema de folha de pagamento.</span><span>Creche Chorozinho · CE — Creche</span></div>';
+    html += '<div class="pdf-footer"><span>Relatório gerado automaticamente pelo sistema de folha de pagamento.</span><span>Obra Creche Chorozinho · CE — Creche</span></div>';
 
     document.getElementById('pdf-report').innerHTML = html;
   }

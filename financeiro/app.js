@@ -29,17 +29,16 @@
     var v = parseFloat(cleaned);
     return isNaN(v) ? 0 : v;
   }
+  /* Aceita dd/mm/aaaa, dd/mm/aa, dd/mm (ano atual) e só o dia (mês e ano atuais). Data impossível (ex.: 31/02) = null. */
   function parseDateBR(s){
-    var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((s||'').trim());
+    var m = /^(\d{1,2})(?:\/(\d{1,2})(?:\/(\d{2}|\d{4}))?)?$/.exec((s||'').trim());
     if(!m) return null;
-    return m[3]+'-'+m[2]+'-'+m[1];
-  }
-  /* Novo registro: a data já vem com o dia de hoje (data local do aparelho), sem sobrescrever o que já foi digitado. */
-  function setTodayIfEmpty(inputId){
-    var el = document.getElementById(inputId);
-    if(!el || el.value.trim()) return;
-    var d = new Date();
-    el.value = String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear();
+    var hoje = new Date();
+    var dia = +m[1];
+    var mes = m[2] ? +m[2] : hoje.getMonth() + 1;
+    var ano = m[3] ? (m[3].length === 2 ? 2000 + (+m[3]) : +m[3]) : hoje.getFullYear();
+    if(mes < 1 || mes > 12 || dia < 1 || dia > new Date(ano, mes, 0).getDate()) return null;
+    return ano + '-' + pad2(mes) + '-' + pad2(dia);
   }
   function fmtDateBR(iso){
     if(!iso) return '';
@@ -59,7 +58,6 @@
   var CATEGORY_COLORS = {
     "MAQUINÁRIO":      "#2a78d6",
     "ASFÁLTICOS":      "#4a3aa7",
-    "CBUQ":            "#0e8a9a",
     "LIG. IMPRIMAÇÃO": "#6a4fb0",
     "LIG. RR2C":       "#9c4f96",
     "INSU. AGREGADOS": "#a15c2e",
@@ -97,21 +95,23 @@
   var editingLancId = null;
   var editingLancIso = null;
   var editingTtsId = null;
-  var asfData = [];
-  var editingAsfId = null;
+  var aportesData = [];
+  var aportesErro = '';   // preenchido se a tabela aportes_socios ainda não existe (não derruba o resto do sistema)
+  var editingAporteId = null;
 
   async function loadAll(){
     setConn('warn', 'Carregando…');
     var lancRes = await sb.from('lancamentos').select('*').order('data',{ascending:true}).order('id',{ascending:true});
     var ttsRes = await sb.from('tts_inter').select('*').order('data',{ascending:true}).order('id',{ascending:true});
-    var asfRes = await sb.from('caixa_asfalto').select('*').order('data',{ascending:true}).order('id',{ascending:true});
     if(lancRes.error || ttsRes.error){
       setConn('bad', 'Erro ao carregar dados: ' + ((lancRes.error||ttsRes.error).message));
       return;
     }
     lancData = lancRes.data || [];
     ttsData = ttsRes.data || [];
-    asfData = asfRes.error ? [] : (asfRes.data || []);  // tabela ainda não criada = Caixa Asfalto vazio
+    var apRes = await sb.from('aportes_socios').select('*').order('data',{ascending:true}).order('id',{ascending:true});
+    aportesErro = apRes.error ? apRes.error.message : '';
+    aportesData = apRes.error ? [] : (apRes.data || []);
     setConn('ok', 'Conectado · gravação automática');
     renderAll();
   }
@@ -120,7 +120,8 @@
     renderDashboard();
     renderLancTable();
     renderTtsTable();
-    renderAsfTable();
+    renderAportes();
+    renderResumo();
     populateFornList();
     populatePagoPorList();
     populateLancFilters();
@@ -199,9 +200,9 @@
 
     document.getElementById('kpi-grid').innerHTML =
       '<div class="kpi-card"><div class="kpi-label">Total investido na obra</div><div class="kpi-value tabular">'+fmtBRL(totalCustos)+'</div><div class="kpi-foot">'+lancData.length+' lançamentos · aba Lançamentos</div></div>' +
-      '<div class="kpi-card"><div class="kpi-label">Aportado pelos sócios</div><div class="kpi-value tabular">'+fmtBRL(totalEntradasTTS)+'</div><div class="kpi-foot">Entradas na conta TTS MP</div></div>' +
-      '<div class="kpi-card"><div class="kpi-label">Pago pela conta TTS MP</div><div class="kpi-value tabular">'+fmtBRL(totalSaidasTTS)+'</div><div class="kpi-foot">'+ttsData.length+' registros de caixa</div></div>' +
-      '<div class="kpi-card"><div class="kpi-label">Saldo em caixa</div><div class="kpi-value tabular '+(saldoTTS<0?'crit':'good')+'">'+fmtBRL(saldoTTS)+'</div><div class="kpi-foot">Entradas − saídas · TTS MP</div></div>';
+      '<div class="kpi-card"><div class="kpi-label">Total de entradas na conta (TTS)</div><div class="kpi-value tabular">'+fmtBRL(totalEntradasTTS)+'</div><div class="kpi-foot">Entradas na conta TTS Inter</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Pago pela conta TTS Inter</div><div class="kpi-value tabular">'+fmtBRL(totalSaidasTTS)+'</div><div class="kpi-foot">'+ttsData.length+' registros de caixa</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Saldo em caixa</div><div class="kpi-value tabular '+(saldoTTS<0?'crit':'good')+'">'+fmtBRL(saldoTTS)+'</div><div class="kpi-foot">Entradas − saídas · TTS Inter</div></div>';
 
     var byCat = {};
     lancData.forEach(function(r){ var c=(r.categoria||'SEM CATEGORIA').trim()||'SEM CATEGORIA'; byCat[c]=(byCat[c]||0)+(Number(r.valor)||0); });
@@ -400,7 +401,7 @@
 
   function populateFornList(){
     var names = {};
-    lancData.concat(ttsData, asfData).forEach(function(r){ if(r.destinatario) names[r.destinatario.trim()] = true; });
+    lancData.concat(ttsData).forEach(function(r){ if(r.destinatario) names[r.destinatario.trim()] = true; });
     var sorted = Object.keys(names).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
     document.getElementById('forn-list').innerHTML = sorted.map(function(n){ return '<option value="'+n.replace(/"/g,'&quot;')+'">'; }).join('');
   }
@@ -409,7 +410,7 @@
   function getAllKnownCategories(){
     var set = {};
     Object.keys(CATEGORY_COLORS).forEach(function(c){ set[c] = true; });
-    lancData.concat(ttsData, asfData).forEach(function(r){ var c=(r.categoria||'').trim().toUpperCase(); if(c) set[c] = true; });
+    lancData.concat(ttsData).forEach(function(r){ var c=(r.categoria||'').trim().toUpperCase(); if(c) set[c] = true; });
     return Object.keys(set).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
   }
 
@@ -418,7 +419,7 @@
     var optionsHtml = '<option value="">Selecione a categoria…</option>' + cats.map(function(c){
       return '<option value="'+c.replace(/"/g,'&quot;')+'">'+c+'</option>';
     }).join('');
-    ['new-lanc-cat','edit-lanc-cat','new-tts-cat','edit-tts-cat','new-asf-cat','edit-asf-cat'].forEach(function(id){
+    ['new-lanc-cat','edit-lanc-cat','new-tts-cat','edit-tts-cat'].forEach(function(id){
       var sel = document.getElementById(id);
       var cur = sel.value;
       sel.innerHTML = optionsHtml;
@@ -427,13 +428,13 @@
   }
 
   function populatePagoPorList(){
-    var names = { "OBRA": true };
+    var names = { "OBRA": true, "Tulio Soares": true, "Carlos Alexandre": true, "Xavier Filho": true };
     lancData.forEach(function(r){ if(r.pago_por) names[r.pago_por.trim()] = true; });
     var sorted = Object.keys(names).sort(function(a,b){ if(a==='OBRA') return -1; if(b==='OBRA') return 1; return a.localeCompare(b,'pt-BR'); });
     document.getElementById('pagopor-list').innerHTML = sorted.map(function(n){ return '<option value="'+n.replace(/"/g,'&quot;')+'">'; }).join('');
   }
 
-  /* ---------------- TTS MP: filter/sort/render ---------------- */
+  /* ---------------- TTS Inter: filter/sort/render ---------------- */
   function getFilteredSortedTts(){
     var q = (document.getElementById('filter-tts-search').value||'').trim().toLowerCase();
     var tipo = document.getElementById('filter-tts-tipo').value;
@@ -514,8 +515,7 @@
       '<div class="kpi-card"><div class="kpi-label">Entradas</div><div class="kpi-value tabular">'+fmtBRL(totalEntradasTTS)+'</div><div class="kpi-foot">aportes e medições recebidas</div></div>' +
       '<div class="kpi-card"><div class="kpi-label">Saídas</div><div class="kpi-value tabular">'+fmtBRL(totalSaidasTTS)+'</div><div class="kpi-foot">pagamentos feitos pela conta</div></div>' +
       '<div class="kpi-card"><div class="kpi-label">Saldo acumulado</div><div class="kpi-value tabular '+(saldoGeral<0?'crit':'good')+'">'+fmtBRL(saldoGeral)+'</div><div class="kpi-foot">entradas − saídas, geral</div></div>' +
-      (saldoGeral<0 ? '<div class="kpi-card" style="border-color:var(--crit);"><div class="kpi-label">A receber da obra</div><div class="kpi-value tabular crit">'+fmtBRL(-saldoGeral)+'</div><div class="kpi-foot">acompanha o saldo deste caixa · não inclui o Caixa Asfalto</div></div>' : '') +
-      '<div class="kpi-card"><div class="kpi-label">Registros</div><div class="kpi-value tabular">'+ttsData.length+'</div><div class="kpi-foot">linhas na Caixa TTS MP</div></div>';
+      '<div class="kpi-card"><div class="kpi-label">Registros</div><div class="kpi-value tabular">'+ttsData.length+'</div><div class="kpi-foot">linhas na Caixa TTS Inter</div></div>';
   }
 
   async function toggleTipoTts(r){
@@ -523,178 +523,6 @@
     await updateTts(r.id, { tipo: next });
     renderAll();
   }
-
-  /* ---------------- Caixa Asfalto: controle à parte (não soma com o TTS MP) ---------------- */
-  function asfDelta(r){ return r.tipo==='entrada' ? (Number(r.valor)||0) : -(Number(r.valor)||0); }
-
-  function getFilteredSortedAsf(){
-    var q = (document.getElementById('filter-asf-search').value||'').trim().toLowerCase();
-    var tipo = document.getElementById('filter-asf-tipo').value;
-    var order = document.getElementById('sort-asf-order').value;
-    var rows = asfData.filter(function(r){
-      var desc=(r.descricao||'').toLowerCase(), forn=(r.destinatario||'').toLowerCase();
-      return (!q || desc.indexOf(q)>-1 || forn.indexOf(q)>-1) && (!tipo || r.tipo===tipo);
-    });
-    rows.sort(function(a,b){
-      var cmp = (a.data||'').localeCompare(b.data||'') || (a.id-b.id);
-      return order==='desc' ? -cmp : cmp;
-    });
-    return rows;
-  }
-
-  function buildAsfRow(r, acc){
-    var tr = document.createElement('tr');
-    if(r.tipo==='entrada') tr.classList.add('row-entrada');
-    var tdDate = document.createElement('td'); tdDate.className='col-date tabular'; tdDate.textContent = fmtDateBR(r.data);
-    var tdDesc = document.createElement('td'); tdDesc.textContent = r.descricao || '';
-    if(r.comprovante_url){
-      var a1 = document.createElement('a'); a1.href = r.comprovante_url; a1.target='_blank'; a1.rel='noopener';
-      a1.className='attach-link'; a1.title='Ver comprovante: '+(r.comprovante_nome||'arquivo anexado'); a1.textContent='📎'; tdDesc.appendChild(a1);
-    }
-    if(r.nota_fiscal_url){
-      var a2 = document.createElement('a'); a2.href = r.nota_fiscal_url; a2.target='_blank'; a2.rel='noopener';
-      a2.className='attach-link'; a2.title='Ver nota fiscal: '+(r.nota_fiscal_nome||'arquivo anexado'); a2.textContent='🧾'; tdDesc.appendChild(a2);
-    }
-    var tdTipo = document.createElement('td'); tdTipo.className='col-tipo';
-    var tipoBtn = document.createElement('button'); tipoBtn.type='button'; tipoBtn.className='tipo-toggle tipo-'+r.tipo; tipoBtn.textContent = r.tipo==='entrada'?'Entrada':'Saída';
-    tipoBtn.title = 'Clique para alternar Entrada/Saída';
-    tipoBtn.addEventListener('click', async function(){ await updateAsf(r.id, { tipo: r.tipo==='entrada' ? 'saida' : 'entrada' }); renderAll(); });
-    tdTipo.appendChild(tipoBtn);
-    var tdCat = document.createElement('td'); tdCat.className='col-cat';
-    if(r.categoria) tdCat.appendChild(catPill(r.categoria));
-    var tdForn = document.createElement('td'); tdForn.textContent = r.destinatario || '';
-    var tdValor = document.createElement('td'); tdValor.className='col-valor'; tdValor.textContent = fmtBRL(r.valor);
-    var tdAcc = document.createElement('td'); tdAcc.className='col-acc'; tdAcc.textContent = fmtBRL(acc);
-    if(acc<0) tdAcc.classList.add('crit');
-    var tdObs = document.createElement('td'); tdObs.className='col-obs'; tdObs.textContent = r.observacao || '';
-    var tdAct = document.createElement('td'); tdAct.className='col-actions';
-    var wrap = document.createElement('div'); wrap.className='actions-cell';
-    var editBtn = document.createElement('button'); editBtn.className='btn-icon btn-edit'; editBtn.title='Editar registro'; editBtn.innerHTML='&#9998;';
-    editBtn.addEventListener('click', function(){ openEditAsf(r); });
-    var delBtn = document.createElement('button'); delBtn.className='btn-icon btn-del'; delBtn.title='Remover item'; delBtn.innerHTML='&times;';
-    delBtn.addEventListener('click', function(){ if(confirm('Excluir este registro?')) deleteAsf(r.id); });
-    wrap.appendChild(editBtn); wrap.appendChild(delBtn); tdAct.appendChild(wrap);
-    [tdDate,tdDesc,tdTipo,tdCat,tdForn,tdValor,tdAcc,tdObs,tdAct].forEach(function(td){ tr.appendChild(td); });
-    return tr;
-  }
-
-  function renderAsfTable(){
-    var accMap = computeAccumulated(asfData, asfDelta);
-    var rows = getFilteredSortedAsf();
-    var tbody = document.getElementById('tbody-asf');
-    tbody.innerHTML = '';
-    if(!rows.length){
-      tbody.innerHTML = '<tr><td colspan="9" class="empty-note">'+(asfData.length ? 'Nenhum registro encontrado.' : 'Nenhum registro ainda. Use "+ Novo registro" para lançar a entrada do recurso do asfalto.')+'</td></tr>';
-    } else {
-      rows.forEach(function(r){ tbody.appendChild(buildAsfRow(r, accMap[r.id])); });
-    }
-    document.getElementById('asf-saldo-filtrado').textContent = fmtBRL(rows.reduce(function(a,r){ return a+asfDelta(r); }, 0));
-    document.getElementById('asf-count').textContent = rows.length + ' de ' + asfData.length + ' registros';
-    var ent = asfData.filter(function(r){ return r.tipo==='entrada'; }).reduce(function(a,r){ return a+(Number(r.valor)||0); }, 0);
-    var sai = asfData.filter(function(r){ return r.tipo==='saida'; }).reduce(function(a,r){ return a+(Number(r.valor)||0); }, 0);
-    var saldo = ent - sai;
-    document.getElementById('asf-summary').innerHTML =
-      '<div class="kpi-card"><div class="kpi-label">Recurso recebido</div><div class="kpi-value tabular">'+fmtBRL(ent)+'</div><div class="kpi-foot">entradas do asfalto</div></div>' +
-      '<div class="kpi-card"><div class="kpi-label">Pago do asfalto</div><div class="kpi-value tabular">'+fmtBRL(sai)+'</div><div class="kpi-foot">saídas deste caixa</div></div>' +
-      '<div class="kpi-card"><div class="kpi-label">Saldo do asfalto</div><div class="kpi-value tabular '+(saldo<0?'crit':'good')+'">'+fmtBRL(saldo)+'</div><div class="kpi-foot">recebido − pago · separado do TTS MP</div></div>' +
-      '<div class="kpi-card"><div class="kpi-label">Registros</div><div class="kpi-value tabular">'+asfData.length+'</div><div class="kpi-foot">linhas no Caixa Asfalto</div></div>';
-  }
-
-  async function addAsf(fields){
-    var res = await sb.from('caixa_asfalto').insert(fields).select().single();
-    if(res.error){ alert('Erro ao salvar: ' + res.error.message + '\n\n(Se falar em "caixa_asfalto", ainda falta rodar o SQL do Caixa Asfalto no Supabase.)'); return null; }
-    asfData.push(res.data);
-    return res.data;
-  }
-  async function updateAsf(id, fields){
-    var res = await sb.from('caixa_asfalto').update(fields).eq('id', id).select().single();
-    if(res.error){ alert('Erro ao salvar: ' + res.error.message); return null; }
-    var idx = asfData.findIndex(function(r){ return r.id===id; });
-    if(idx>-1) asfData[idx] = res.data;
-    return res.data;
-  }
-  async function deleteAsf(id){
-    var res = await sb.from('caixa_asfalto').delete().eq('id', id);
-    if(res.error){ alert('Erro ao excluir: ' + res.error.message); return; }
-    asfData = asfData.filter(function(r){ return r.id!==id; });
-    renderAll();
-  }
-
-  ['filter-asf-search','filter-asf-tipo','sort-asf-order'].forEach(function(id){
-    document.getElementById(id).addEventListener('input', renderAsfTable);
-    document.getElementById(id).addEventListener('change', renderAsfTable);
-  });
-
-  var modalAddAsf = document.getElementById('modal-add-asf');
-  document.getElementById('btn-open-add-asf').addEventListener('click', function(){ setTodayIfEmpty('new-asf-date'); modalAddAsf.showModal(); document.getElementById('new-asf-desc').focus(); });
-  document.getElementById('close-modal-asf').addEventListener('click', function(){ modalAddAsf.close(); });
-  document.getElementById('cancel-add-asf').addEventListener('click', function(){ modalAddAsf.close(); });
-  modalAddAsf.addEventListener('click', function(e){ if(e.target===modalAddAsf) modalAddAsf.close(); });
-  document.getElementById('btn-add-asf').addEventListener('click', async function(){
-    var desc = document.getElementById('new-asf-desc').value.trim();
-    var valor = parseBRL(document.getElementById('new-asf-valor').value);
-    if(!desc || !valor){ document.getElementById('new-asf-desc').focus(); return; }
-    var iso = parseDateBR(document.getElementById('new-asf-date').value.trim()) || new Date().toISOString().slice(0,10);
-    var btn = this; btn.disabled = true;
-    var newRow = await addAsf({
-      data: iso, descricao: desc, tipo: document.getElementById('new-asf-tipo').value,
-      categoria: document.getElementById('new-asf-cat').value.trim().toUpperCase(),
-      destinatario: document.getElementById('new-asf-forn').value.trim(), valor: valor,
-      observacao: document.getElementById('new-asf-obs').value.trim()
-    });
-    btn.disabled = false;
-    if(!newRow) return;
-    ['new-asf-date','new-asf-desc','new-asf-cat','new-asf-forn','new-asf-valor','new-asf-obs'].forEach(function(id){ document.getElementById(id).value=''; });
-    document.getElementById('new-asf-tipo').value = 'saida';
-    renderAll();
-    modalAddAsf.close();
-  });
-
-  var modalEditAsf = document.getElementById('modal-edit-asf');
-  function openEditAsf(r){
-    editingAsfId = r.id;
-    document.getElementById('edit-asf-date').value = fmtDateBR(r.data);
-    document.getElementById('edit-asf-tipo').value = r.tipo;
-    document.getElementById('edit-asf-desc').value = r.descricao || '';
-    var catInput = document.getElementById('edit-asf-cat');
-    catInput.value = (r.categoria||'').trim().toUpperCase();
-    catInput.dispatchEvent(new Event('input'));
-    document.getElementById('edit-asf-forn').value = r.destinatario || '';
-    document.getElementById('edit-asf-valor').value = fmtBRL(r.valor);
-    document.getElementById('edit-asf-obs').value = r.observacao || '';
-    modalEditAsf.showModal();
-  }
-  document.getElementById('close-modal-edit-asf').addEventListener('click', function(){ modalEditAsf.close(); });
-  document.getElementById('cancel-edit-asf').addEventListener('click', function(){ modalEditAsf.close(); });
-  modalEditAsf.addEventListener('click', function(e){ if(e.target===modalEditAsf) modalEditAsf.close(); });
-  document.getElementById('btn-save-edit-asf').addEventListener('click', async function(){
-    if(editingAsfId==null) return;
-    var desc = document.getElementById('edit-asf-desc').value.trim();
-    var valor = parseBRL(document.getElementById('edit-asf-valor').value);
-    if(!desc || !valor){ document.getElementById('edit-asf-desc').focus(); return; }
-    var iso = parseDateBR(document.getElementById('edit-asf-date').value.trim());
-    var fields = {
-      tipo: document.getElementById('edit-asf-tipo').value, descricao: desc,
-      categoria: document.getElementById('edit-asf-cat').value.trim().toUpperCase(),
-      destinatario: document.getElementById('edit-asf-forn').value.trim(), valor: valor,
-      observacao: document.getElementById('edit-asf-obs').value.trim()
-    };
-    if(iso) fields.data = iso;
-    var btn = this; btn.disabled = true;
-    var ok = await updateAsf(editingAsfId, fields);
-    btn.disabled = false;
-    if(!ok) return;
-    renderAll();
-    modalEditAsf.close();
-    editingAsfId = null;
-  });
-  document.getElementById('btn-delete-edit-asf').addEventListener('click', async function(){
-    if(editingAsfId==null) return;
-    if(!confirm('Excluir este registro?')) return;
-    await deleteAsf(editingAsfId);
-    modalEditAsf.close();
-    editingAsfId = null;
-  });
 
   /* ---------------- CRUD: lancamentos ---------------- */
   async function addLancamento(fields){
@@ -715,7 +543,6 @@
     var res = await sb.from('lancamentos').delete().eq('id', id);
     if(res.error){ alert('Erro ao excluir: ' + res.error.message); return; }
     if(row && row.tts_id){ await deleteTts(row.tts_id); }
-    if(row && row.asfalto_id){ await deleteAsf(row.asfalto_id); }
     lancData = lancData.filter(function(r){ return r.id!==id; });
     renderAll();
   }
@@ -760,6 +587,356 @@
     ttsData = ttsData.filter(function(r){ return r.id!==id; });
     renderAll();
   }
+
+  /* ---------------- Aportes dos sócios (empréstimos à obra) ----------------
+     Controle separado do Fluxo Caixa e dos custos: quanto cada sócio emprestou e quanto já foi devolvido. */
+  function aporteInfo(r){
+    var valor = Number(r.valor)||0, dev = Number(r.valor_devolvido)||0;
+    var aberto = Math.max(valor - dev, 0);
+    var status = dev <= 0.004 ? 'pendente' : (aberto <= 0.004 ? 'quitado' : 'parcial');
+    return { valor: valor, dev: dev, aberto: aberto, status: status };
+  }
+
+  async function addAporte(fields){
+    var res = await sb.from('aportes_socios').insert(fields).select().single();
+    if(res.error){ alert('Erro ao salvar: ' + res.error.message + '\n\n(Se a mensagem falar em tabela não encontrada, ainda falta rodar o SQL de aportes no Supabase.)'); return null; }
+    aportesData.push(res.data);
+    return res.data;
+  }
+  async function updateAporte(id, fields){
+    var res = await sb.from('aportes_socios').update(fields).eq('id', id).select().single();
+    if(res.error){ alert('Erro ao salvar: ' + res.error.message); return null; }
+    var idx = aportesData.findIndex(function(r){ return r.id===id; });
+    if(idx>-1) aportesData[idx] = res.data;
+    return res.data;
+  }
+  async function deleteAporte(id){
+    var res = await sb.from('aportes_socios').delete().eq('id', id);
+    if(res.error){ alert('Erro ao excluir: ' + res.error.message); return; }
+    aportesData = aportesData.filter(function(r){ return r.id!==id; });
+    renderAll();
+  }
+
+  async function toggleAporteDevolvido(r){
+    var info = aporteInfo(r);
+    if(info.status === 'quitado'){
+      if(!confirm('Desfazer a devolução deste aporte? O valor devolvido volta a zero.')) return;
+      await updateAporte(r.id, { valor_devolvido: 0, data_devolucao: null });
+    } else {
+      await updateAporte(r.id, { valor_devolvido: info.valor, data_devolucao: hojeISO() });
+    }
+    renderAll();
+  }
+
+  function aporteStatusPill(r){
+    var info = aporteInfo(r);
+    var btn = document.createElement('button'); btn.type='button'; btn.className='pagopor-pill';
+    btn.style.whiteSpace = 'nowrap';
+    if(info.status === 'quitado'){
+      btn.classList.add('reembolsado');
+      btn.textContent = 'Devolvido ✓' + (r.data_devolucao ? ' · ' + fmtDateBR(r.data_devolucao) : '');
+      btn.title = 'Já devolvido ao sócio — clique para desfazer';
+    } else if(info.status === 'parcial'){
+      btn.classList.add('parcial');
+      btn.textContent = 'Parcial · ' + fmtBRL(info.dev);
+      btn.title = 'Devolvido em parte — clique para marcar o restante como devolvido (hoje)';
+    } else {
+      btn.classList.add('pendente');
+      btn.textContent = 'A devolver ⏳';
+      btn.title = 'Ainda não devolvido — clique para marcar como devolvido (hoje)';
+    }
+    btn.addEventListener('click', function(e){ e.stopPropagation(); toggleAporteDevolvido(r); });
+    return btn;
+  }
+
+  function getFilteredSortedAportes(){
+    var q = document.getElementById('filter-aporte-search').value.trim().toLowerCase();
+    var socio = document.getElementById('filter-aporte-socio').value;
+    var st = document.getElementById('filter-aporte-status').value;
+    var order = document.getElementById('sort-aporte-order').value;
+    var rows = aportesData.filter(function(r){
+      var info = aporteInfo(r);
+      if(socio && (r.socio||'').trim() !== socio) return false;
+      if(st === 'aberto'){ if(info.status === 'quitado') return false; }
+      else if(st && info.status !== st) return false;
+      if(q && ((r.socio||'') + ' ' + (r.observacao||'')).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    rows.sort(function(a,b){
+      var cmp = (a.data||'').localeCompare(b.data||'') || (a.id-b.id);
+      return order==='desc' ? -cmp : cmp;
+    });
+    return rows;
+  }
+
+  function buildAporteRow(r){
+    var info = aporteInfo(r);
+    var tr = document.createElement('tr');
+    if(info.status === 'quitado') tr.classList.add('row-entrada');
+    var tdDate = document.createElement('td'); tdDate.className='col-date tabular'; tdDate.textContent = fmtDateBR(r.data);
+    var tdSocio = document.createElement('td'); tdSocio.textContent = r.socio || '';
+    var tdValor = document.createElement('td'); tdValor.className='col-valor'; tdValor.textContent = fmtBRL(r.valor);
+    var tdSt = document.createElement('td'); tdSt.appendChild(aporteStatusPill(r));
+    var tdAb = document.createElement('td'); tdAb.className='col-acc'; tdAb.textContent = fmtBRL(info.aberto);
+    if(info.aberto > 0.004) tdAb.classList.add('crit');
+    var tdObs = document.createElement('td'); tdObs.className='col-obs'; tdObs.textContent = r.observacao || '';
+    var tdAct = document.createElement('td'); tdAct.className='col-actions';
+    var wrap = document.createElement('div'); wrap.className='actions-cell';
+    var editBtn = document.createElement('button'); editBtn.className='btn-icon btn-edit'; editBtn.title='Editar aporte'; editBtn.innerHTML='&#9998;';
+    editBtn.addEventListener('click', function(){ openEditAporte(r); });
+    var delBtn = document.createElement('button'); delBtn.className='btn-icon btn-del'; delBtn.title='Remover aporte'; delBtn.innerHTML='&times;';
+    delBtn.addEventListener('click', function(){ if(confirm('Excluir este aporte?')) deleteAporte(r.id); });
+    wrap.appendChild(editBtn); wrap.appendChild(delBtn); tdAct.appendChild(wrap);
+    [tdDate,tdSocio,tdValor,tdSt,tdAb,tdObs,tdAct].forEach(function(td){ tr.appendChild(td); });
+    tr.classList.add('row-clickable');
+    tr.title = 'Toque para editar';
+    tr.addEventListener('click', function(e){
+      if(e.target.closest('.actions-cell') || e.target.closest('.pagopor-pill')) return;
+      openEditAporte(r);
+    });
+    return tr;
+  }
+
+  function populateSocioControls(){
+    var names = { "Tulio Soares": true, "Carlos Alexandre": true, "Xavier Filho": true };
+    aportesData.forEach(function(r){ if(r.socio) names[r.socio.trim()] = true; });
+    lancData.forEach(function(r){ var p=(r.pago_por||'').trim(); if(p && p.toUpperCase()!=='OBRA') names[p] = true; });
+    var sorted = Object.keys(names).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+    document.getElementById('socio-list').innerHTML = sorted.map(function(n){ return '<option value="'+n.replace(/"/g,'&quot;')+'">'; }).join('');
+    var sel = document.getElementById('filter-aporte-socio');
+    var keep = sel.value;
+    var usados = Array.from(new Set(aportesData.map(function(r){ return (r.socio||'').trim(); }).filter(Boolean))).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+    sel.innerHTML = '<option value="">Todos os sócios</option>' + usados.map(function(n){ return '<option value="'+n.replace(/"/g,'&quot;')+'">'+n.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>'; }).join('');
+    sel.value = usados.indexOf(keep) > -1 ? keep : '';
+  }
+
+  function renderAportes(){
+    var tbody = document.getElementById('tbody-aportes');
+    var summary = document.getElementById('aportes-summary');
+    var posCard = document.getElementById('aportes-socios-card');
+    var dashCard = document.getElementById('aportes-card');
+
+    if(aportesErro){
+      summary.innerHTML = '';
+      posCard.hidden = true; dashCard.hidden = true;
+      tbody.innerHTML = '<tr><td colspan="7" class="empty-note">Não consegui abrir a tabela de aportes (' + aportesErro.replace(/</g,'&lt;') + '). Ela precisa ser criada no Supabase com o SQL de aportes.</td></tr>';
+      document.getElementById('aportes-count').textContent = '';
+      return;
+    }
+
+    populateSocioControls();
+
+    var totalAportado = 0, totalDevolvido = 0, totalAberto = 0, pendentes = 0;
+    var porSocio = {};
+    aportesData.forEach(function(r){
+      var i = aporteInfo(r), nome = (r.socio||'Sem nome').trim() || 'Sem nome';
+      totalAportado += i.valor; totalDevolvido += Math.min(i.dev, i.valor); totalAberto += i.aberto;
+      if(i.status !== 'quitado') pendentes++;
+      var s = porSocio[nome] || (porSocio[nome] = { nome: nome, aportado: 0, devolvido: 0, aberto: 0 });
+      s.aportado += i.valor; s.devolvido += Math.min(i.dev, i.valor); s.aberto += i.aberto;
+    });
+
+    summary.innerHTML =
+      '<div class="kpi-card"><div class="kpi-label">Total aportado</div><div class="kpi-value tabular">'+fmtBRL(totalAportado)+'</div><div class="kpi-foot">emprestado pelos sócios à obra</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Já devolvido</div><div class="kpi-value tabular good">'+fmtBRL(totalDevolvido)+'</div><div class="kpi-foot">reembolsado aos sócios</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">A devolver</div><div class="kpi-value tabular '+(totalAberto>0.004?'crit':'good')+'">'+fmtBRL(totalAberto)+'</div><div class="kpi-foot">saldo que a obra ainda deve</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Aportes</div><div class="kpi-value tabular">'+aportesData.length+'</div><div class="kpi-foot">'+pendentes+' ainda em aberto</div></div>';
+
+    var socios = Object.keys(porSocio).map(function(k){ return porSocio[k]; }).sort(function(a,b){ return b.aberto - a.aberto || a.nome.localeCompare(b.nome,'pt-BR'); });
+    posCard.hidden = !socios.length;
+    var tb = document.getElementById('tbody-aportes-socios');
+    tb.innerHTML = '';
+    socios.forEach(function(s){
+      var tr = document.createElement('tr');
+      var tdN = document.createElement('td'); tdN.textContent = s.nome;
+      var tdA = document.createElement('td'); tdA.className='col-valor'; tdA.textContent = fmtBRL(s.aportado);
+      var tdD = document.createElement('td'); tdD.className='col-valor'; tdD.textContent = fmtBRL(s.devolvido);
+      var tdP = document.createElement('td'); tdP.className='col-valor'; tdP.textContent = fmtBRL(s.aberto);
+      if(s.aberto > 0.004) tdP.style.color = 'var(--crit)';
+      [tdN,tdA,tdD,tdP].forEach(function(td){ tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+
+    /* Dashboard: quanto falta devolver a cada sócio */
+    var itens = socios.filter(function(s){ return s.aberto > 0.004; }).map(function(s){ return { label: s.nome, value: s.aberto }; });
+    if(itens.length){
+      dashCard.hidden = false;
+      document.getElementById('aportes-total-note').textContent = fmtBRL(totalAberto) + ' no total';
+      buildHBars(document.getElementById('aportes-list'), itens, { total: totalAberto });
+    } else {
+      dashCard.hidden = true;
+    }
+
+    var rows = getFilteredSortedAportes();
+    tbody.innerHTML = '';
+    if(!rows.length){
+      tbody.innerHTML = '<tr><td colspan="7" class="empty-note">' + (aportesData.length ? 'Nenhum aporte encontrado com esses filtros.' : 'Nenhum aporte registrado ainda. Use “+ Novo aporte”.') + '</td></tr>';
+    } else {
+      rows.forEach(function(r){ tbody.appendChild(buildAporteRow(r)); });
+    }
+    var fTotal = 0, fAberto = 0;
+    rows.forEach(function(r){ var i = aporteInfo(r); fTotal += i.valor; fAberto += i.aberto; });
+    document.getElementById('aportes-total-filtrado').textContent = fmtBRL(fTotal);
+    document.getElementById('aportes-devolver-filtrado').textContent = fmtBRL(fAberto);
+    document.getElementById('aportes-count').textContent = rows.length + ' de ' + aportesData.length + ' aportes';
+  }
+
+  /* ---------------- Resumo do período: o que foi pago (por quem) × aportes recebidos ----------------
+     Escolhe-se um período (padrão: hoje) e o sistema mostra, por sócio, o aporte do período, quanto ele pagou e quanto resta.
+     O quadro é feito para tirar print, e há um botão que copia o mesmo resumo em texto para o WhatsApp. */
+  var resumoTexto = '';
+  function nrm(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); }
+  function addDiasISO(iso, n){
+    var p = iso.split('-'), d = new Date(+p[0], +p[1]-1, +p[2] + n);
+    return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate());
+  }
+
+  function resumoPeriodo(){
+    var txtDe = document.getElementById('resumo-de').value.trim();
+    var txtAte = document.getElementById('resumo-ate').value.trim();
+    var de = parseDateBR(txtDe), ate = parseDateBR(txtAte);
+    if((txtDe && !de) || (txtAte && !ate)) return { erro: 'Data inválida. Use dd/mm/aaaa (ou só o dia).' };
+    if(!de && !ate) return { erro: 'Informe a data inicial (ou clique em “Hoje”).' };
+    if(!de) de = ate;
+    if(!ate) ate = de;
+    if(de > ate){ var t = de; de = ate; ate = t; }
+    return { de: de, ate: ate };
+  }
+
+  function resumoRotulo(per){
+    if(per.de === per.ate) return fmtDateBR(per.de);
+    return fmtDateBR(per.de).slice(0,5) + ' a ' + fmtDateBR(per.ate);
+  }
+
+  function renderResumo(){
+    var out = document.getElementById('resumo-saida');
+    var hint = document.getElementById('resumo-hint');
+    if(!out) return;
+    var per = resumoPeriodo();
+    var dicaPadrao = 'Escolha o período. Para o dia de hoje basta clicar em “Hoje”. Dica: tire um print do quadro abaixo para mandar no grupo dos sócios.';
+    if(per.erro){ hint.textContent = per.erro; hint.className = 'resumo-hint crit'; out.innerHTML = ''; resumoTexto = ''; return; }
+    hint.textContent = dicaPadrao; hint.className = 'resumo-hint';
+
+    var mostrarLista = document.getElementById('resumo-lista').checked;
+    var varios = per.de !== per.ate;
+    var lancs = lancData.filter(function(r){ return r.data >= per.de && r.data <= per.ate; })
+      .sort(function(a,b){ return (a.data||'').localeCompare(b.data||'') || (a.id - b.id); });
+    var aps = aportesErro ? [] : aportesData.filter(function(r){ return r.data >= per.de && r.data <= per.ate; });
+
+    var grupos = {};
+    function grupo(nome){
+      var k = nrm(nome);
+      if(!grupos[k]) grupos[k] = { nome: nome.trim(), aporte: 0, pagos: [], total: 0, obra: k === 'obra' };
+      return grupos[k];
+    }
+    aps.forEach(function(a){ grupo((a.socio || 'Sem nome').trim() || 'Sem nome').aporte += Number(a.valor)||0; });
+    lancs.forEach(function(r){
+      var g = grupo((r.pago_por || 'OBRA').trim() || 'OBRA');
+      g.pagos.push(r); g.total += Number(r.valor)||0;
+    });
+
+    var lista = Object.keys(grupos).map(function(k){ return grupos[k]; });
+    var socios = lista.filter(function(g){ return !g.obra; }).sort(function(a,b){
+      return b.aporte - a.aporte || b.total - a.total || a.nome.localeCompare(b.nome,'pt-BR');
+    });
+    var obra = lista.filter(function(g){ return g.obra && g.pagos.length; })[0] || null;
+
+    var totalPago = lancs.reduce(function(a,r){ return a+(Number(r.valor)||0); }, 0);
+    var totalAporte = aps.reduce(function(a,r){ return a+(Number(r.valor)||0); }, 0);
+    var rotulo = resumoRotulo(per);
+
+    function itemHtml(r){
+      var extra = (varios ? fmtDateBR(r.data).slice(0,5) + ' · ' : '') + (r.categoria || '');
+      return '<tr><td>' + escapeHtml(r.descricao || '') + (r.destinatario ? ' <span style="color:var(--muted)">— ' + escapeHtml(r.destinatario) + '</span>' : '') +
+        '</td><td class="c">' + escapeHtml(extra) + '</td><td class="v">' + fmtBRL(r.valor) + '</td></tr>';
+    }
+    function itensHtml(g){
+      if(!mostrarLista || !g.pagos.length) return '';
+      return '<table class="resumo-itens"><tbody>' + g.pagos.map(itemHtml).join('') + '</tbody></table>';
+    }
+
+    var html = '<h2 class="resumo-titulo">Pagamentos de ' + escapeHtml(rotulo) + '</h2>' +
+      '<div class="resumo-sub">Obra Creche Chorozinho · ' + lancs.length + ' lançamento(s)' + (totalAporte ? ' · aportes no período: ' + fmtBRL(totalAporte) : '') + '</div>' +
+      '<div class="resumo-total"><span>Total pago no período</span><strong class="tabular">' + fmtBRL(totalPago) + '</strong></div>';
+
+    socios.forEach(function(g){
+      var resta = g.aporte - g.total;
+      var pct = g.aporte > 0 ? Math.min(100, g.total / g.aporte * 100) : 0;
+      html += '<div class="resumo-socio"><div class="resumo-socio-head"><span class="resumo-socio-nome">' + escapeHtml(g.nome) + '</span>' +
+        (g.aporte > 0 ? '<span class="card-note">' + Math.round(g.total / g.aporte * 100) + '% do aporte usado</span>' : '') + '</div>';
+      if(g.aporte > 0){
+        html += '<div class="resumo-nums"><div><small>Aporte</small><b>' + fmtBRL(g.aporte) + '</b></div>' +
+          '<div><small>Pagou</small><b>' + fmtBRL(g.total) + '</b></div>' +
+          '<div><small>' + (resta < 0 ? 'Passou do aporte' : 'Resta do aporte') + '</small><b class="' + (resta < 0 ? 'crit' : 'good') + '">' + fmtBRL(Math.abs(resta)) + '</b></div></div>' +
+          '<div class="resumo-bar"><i style="width:' + pct + '%;' + (resta < 0 ? 'background:var(--crit);' : '') + '"></i></div>';
+      } else {
+        html += '<div class="resumo-nums"><div><small>Pagou</small><b>' + fmtBRL(g.total) + '</b></div><div><small>Lançamentos</small><b>' + g.pagos.length + '</b></div></div>';
+      }
+      html += (g.pagos.length ? itensHtml(g) : '<div class="resumo-vazio">Nenhum pagamento feito por ele neste período.</div>') + '</div>';
+    });
+
+    if(obra){
+      html += '<div class="resumo-socio resumo-obra"><div class="resumo-socio-head"><span class="resumo-socio-nome">Pago pela obra</span><span class="card-note">sem sócio indicado</span></div>' +
+        '<div class="resumo-nums"><div><small>Pago</small><b>' + fmtBRL(obra.total) + '</b></div><div><small>Lançamentos</small><b>' + obra.pagos.length + '</b></div></div>' +
+        itensHtml(obra) + '</div>';
+    }
+    if(!lancs.length && !aps.length) html += '<div class="resumo-vazio">Nenhum pagamento nem aporte neste período.</div>';
+    out.innerHTML = html;
+
+    /* Texto para WhatsApp/Telegram (o *asterisco* vira negrito) */
+    var t = ['📊 *Obra Creche Chorozinho — Pagamentos de ' + rotulo + '*', 'Total pago: ' + fmtBRL(totalPago) + ' (' + lancs.length + ' lançamento' + (lancs.length === 1 ? '' : 's') + ')'];
+    if(totalAporte) t.push('Aportes no período: ' + fmtBRL(totalAporte));
+    function linhasTxt(g){
+      if(!mostrarLista) return [];
+      return g.pagos.map(function(r){ return '  • ' + (varios ? fmtDateBR(r.data).slice(0,5) + ' ' : '') + (r.descricao || '') + ' — ' + fmtBRL(r.valor); });
+    }
+    socios.forEach(function(g){
+      t.push('', '👤 *' + g.nome + '*');
+      if(g.aporte > 0){
+        var rs = g.aporte - g.total;
+        t.push('Aporte: ' + fmtBRL(g.aporte), 'Pagou: ' + fmtBRL(g.total), (rs < 0 ? 'Passou do aporte: ' : 'Resta do aporte: ') + fmtBRL(Math.abs(rs)));
+      } else {
+        t.push('Pagou: ' + fmtBRL(g.total));
+      }
+      linhasTxt(g).forEach(function(l){ t.push(l); });
+    });
+    if(obra){ t.push('', '🏗️ *Pago pela obra*', 'Pago: ' + fmtBRL(obra.total)); linhasTxt(obra).forEach(function(l){ t.push(l); }); }
+    resumoTexto = t.join('\n');
+  }
+
+  function setResumoPeriodo(deISO, ateISO){
+    document.getElementById('resumo-de').value = fmtDateBR(deISO);
+    document.getElementById('resumo-ate').value = fmtDateBR(ateISO);
+    renderResumo();
+  }
+  document.querySelectorAll('[data-resumo-preset]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var h = hojeISO(), k = b.dataset.resumoPreset;
+      if(k === 'hoje') setResumoPeriodo(h, h);
+      else if(k === 'ontem'){ var o = addDiasISO(h, -1); setResumoPeriodo(o, o); }
+      else if(k === '7dias') setResumoPeriodo(addDiasISO(h, -6), h);
+      else if(k === 'mes') setResumoPeriodo(h.slice(0,8) + '01', h);
+    });
+  });
+  ['resumo-de','resumo-ate'].forEach(function(id){
+    var el = document.getElementById(id);
+    el.addEventListener('input', renderResumo);
+    el.addEventListener('focus', function(){ el.select(); });
+    el.addEventListener('blur', function(){ var iso = parseDateBR(el.value); if(iso){ el.value = fmtDateBR(iso); renderResumo(); } });
+  });
+  document.getElementById('resumo-lista').addEventListener('change', renderResumo);
+  document.getElementById('btn-resumo-copiar').addEventListener('click', async function(){
+    var btn = this, antes = btn.textContent;
+    if(!resumoTexto){ return; }
+    var ok = false;
+    try{ await navigator.clipboard.writeText(resumoTexto); ok = true; }
+    catch(e){
+      try{ var ta = document.createElement('textarea'); ta.value = resumoTexto; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); document.body.removeChild(ta); }catch(e2){}
+    }
+    btn.textContent = ok ? '✅ Copiado! Cole no WhatsApp' : 'Não consegui copiar';
+    setTimeout(function(){ btn.textContent = antes; }, 2200);
+  });
+  (function(){ var h = hojeISO(); document.getElementById('resumo-de').value = fmtDateBR(h); document.getElementById('resumo-ate').value = fmtDateBR(h); })();
 
   /* ---------------- Category preview (add/edit modals) ---------------- */
   function updateCatPreview(inputId, dotId, labelId){
@@ -828,7 +1005,26 @@
 
   /* ---------------- Add-lançamento modal ---------------- */
   var modalAddLanc = document.getElementById('modal-add-lanc');
-  document.getElementById('btn-open-add-lanc').addEventListener('click', function(){ setTodayIfEmpty('new-lanc-date'); modalAddLanc.showModal(); document.getElementById('new-lanc-desc').focus(); });
+  /* "Hoje" no fuso do computador (toISOString usaria UTC e viraria o dia depois das 21h). */
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function hojeBR(){ var d = new Date(); return pad2(d.getDate()) + '/' + pad2(d.getMonth()+1) + '/' + d.getFullYear(); }
+  function hojeISO(){ var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+
+  /* Campos de data: seleciona tudo ao entrar (digitar substitui) e completa datas curtas ao sair (12 -> 12/11/2026). */
+  ['new-lanc-date','edit-lanc-date','new-tts-date','edit-tts-date','new-aporte-date','edit-aporte-date','edit-aporte-devdate'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('focus', function(){ el.select(); });
+    el.addEventListener('blur', function(){
+      var iso = parseDateBR(el.value);
+      if(iso && el.value.trim() !== fmtDateBR(iso)){ el.value = fmtDateBR(iso); }
+    });
+  });
+  document.getElementById('btn-open-add-lanc').addEventListener('click', function(){
+    document.getElementById('new-lanc-date').value = hojeBR();
+    modalAddLanc.showModal();
+    document.getElementById('new-lanc-desc').focus();
+  });
   document.getElementById('close-modal-lanc').addEventListener('click', function(){ modalAddLanc.close(); });
   document.getElementById('cancel-add-lanc').addEventListener('click', function(){ modalAddLanc.close(); });
   modalAddLanc.addEventListener('click', function(e){ if(e.target===modalAddLanc) modalAddLanc.close(); });
@@ -858,9 +1054,9 @@
     var pagoPor = document.getElementById('new-lanc-pagopor').value.trim() || 'OBRA';
     var reembolsado = pagoPor.toUpperCase()==='OBRA' ? true : document.getElementById('new-lanc-reembolsado').checked;
     if(!desc || !valor){ document.getElementById('new-lanc-desc').focus(); return; }
-    var iso = parseDateBR(dateVal) || new Date().toISOString().slice(0,10);
+    if(dateVal && !parseDateBR(dateVal)){ alert('Data inválida. Use dd/mm/aaaa (ou só o dia).'); document.getElementById('new-lanc-date').focus(); return; }
+    var iso = parseDateBR(dateVal) || hojeISO();
     if(document.getElementById('new-lanc-also-tts').checked && !confirmTtsDuplicate(iso, valor)) return;
-    if(document.getElementById('new-lanc-also-asf').checked && !confirmAsfDuplicate(iso, valor)) return;
     var fileInput = document.getElementById('new-lanc-comprovante');
     var file = fileInput.files[0] || null;
     var statusEl = document.getElementById('new-lanc-comprovante-status');
@@ -889,12 +1085,6 @@
       if(notaFiscal){ ttsFields.nota_fiscal_url = notaFiscal.url; ttsFields.nota_fiscal_nome = notaFiscal.nome; }
       var ttsRow = await addTts(ttsFields);
       if(ttsRow) payload.tts_id = ttsRow.id;
-    } else if(document.getElementById('new-lanc-also-asf').checked){
-      var asfFields = { data: iso, descricao: desc, tipo: 'saida', categoria: cat, destinatario: forn, valor: valor, observacao: obs };
-      if(comprovante){ asfFields.comprovante_url = comprovante.url; asfFields.comprovante_nome = comprovante.nome; }
-      if(notaFiscal){ asfFields.nota_fiscal_url = notaFiscal.url; asfFields.nota_fiscal_nome = notaFiscal.nome; }
-      var asfRow = await addAsf(asfFields);
-      if(asfRow) payload.asfalto_id = asfRow.id;
     }
     var newRow = await addLancamento(payload);
     btn.disabled = false;
@@ -905,7 +1095,6 @@
     fileInput.value = '';
     nfInput.value = '';
     document.getElementById('new-lanc-also-tts').checked = false;
-    document.getElementById('new-lanc-also-asf').checked = false;
     document.getElementById('new-lanc-reembolsado').checked = false;
     document.getElementById('new-lanc-pagopor').dispatchEvent(new Event('input'));
     renderAll();
@@ -941,46 +1130,27 @@
       : 'Nenhuma nota fiscal anexada ainda.';
     var alsoTtsCk = document.getElementById('edit-lanc-also-tts');
     var alsoTtsHint = document.getElementById('edit-lanc-also-tts-hint');
-    var alsoAsfCk = document.getElementById('edit-lanc-also-asf');
-    var alsoAsfHint = document.getElementById('edit-lanc-also-asf-hint');
-    alsoTtsCk.checked = false; alsoTtsCk.disabled = false;
-    alsoAsfCk.checked = false; alsoAsfCk.disabled = false;
-    alsoTtsHint.textContent = 'Marque para criar agora uma saída correspondente na Caixa TTS MP.';
-    alsoAsfHint.textContent = 'Marque para criar agora uma saída correspondente no Caixa Asfalto.';
     if(r.tts_id){
-      alsoTtsCk.checked = true; alsoTtsCk.disabled = true;
-      alsoTtsHint.textContent = 'Este lançamento já está sincronizado com um registro na Caixa TTS MP.';
-      alsoAsfCk.disabled = true;
-      alsoAsfHint.textContent = 'Indisponível: o custo já foi lançado na Caixa TTS MP.';
-    } else if(r.asfalto_id){
-      alsoAsfCk.checked = true; alsoAsfCk.disabled = true;
-      alsoAsfHint.textContent = 'Este lançamento já está sincronizado com um registro no Caixa Asfalto.';
+      alsoTtsCk.checked = true;
       alsoTtsCk.disabled = true;
-      alsoTtsHint.textContent = 'Indisponível: o custo já foi lançado no Caixa Asfalto.';
+      alsoTtsHint.textContent = 'Este lançamento já está sincronizado com um registro na Caixa TTS Inter.';
+    } else {
+      alsoTtsCk.checked = false;
+      alsoTtsCk.disabled = false;
+      alsoTtsHint.textContent = 'Marque para criar agora uma saída correspondente na Caixa TTS Inter.';
     }
     modalEditLanc.showModal();
   }
 
-  /* Evita lançar o mesmo custo duas vezes na Caixa TTS MP: mesma data + mesmo valor já é um forte indício de duplicidade. */
-  function findPossibleDuplicate(list, iso, valor){
-    return list.find(function(t){ return t.data === iso && Math.abs((Number(t.valor)||0) - (Number(valor)||0)) < 0.005; });
+  /* Evita lançar o mesmo custo duas vezes na Caixa TTS Inter: mesma data + mesmo valor já é um forte indício de duplicidade. */
+  function findPossibleTtsDuplicate(iso, valor){
+    return ttsData.find(function(t){ return t.data === iso && Math.abs((Number(t.valor)||0) - (Number(valor)||0)) < 0.005; });
   }
-  function confirmDuplicate(list, nomeCaixa, iso, valor){
-    var dup = findPossibleDuplicate(list, iso, valor);
+  function confirmTtsDuplicate(iso, valor){
+    var dup = findPossibleTtsDuplicate(iso, valor);
     if(!dup) return true;
-    return confirm('Já existe um lançamento parecido na '+nomeCaixa+':\n\n'+fmtDateBR(dup.data)+' — '+(dup.descricao||'(sem descrição)')+' — '+fmtBRL(dup.valor)+'\n\nDeseja lançar mesmo assim? (Cancelar não salva nada.)');
+    return confirm('Já existe um lançamento parecido na Caixa TTS Inter:\n\n'+fmtDateBR(dup.data)+' — '+(dup.descricao||'(sem descrição)')+' — '+fmtBRL(dup.valor)+'\n\nDeseja lançar mesmo assim? (Cancelar não salva nada.)');
   }
-  function confirmTtsDuplicate(iso, valor){ return confirmDuplicate(ttsData, 'Caixa TTS MP', iso, valor); }
-  function confirmAsfDuplicate(iso, valor){ return confirmDuplicate(asfData, 'Caixa Asfalto', iso, valor); }
-
-  /* TTS MP e Asfalto são caixas distintos: um custo vai para um OU outro. */
-  function wireExclusive(idA, idB){
-    var a = document.getElementById(idA), b = document.getElementById(idB);
-    a.addEventListener('change', function(){ if(a.checked && !b.disabled) b.checked = false; });
-    b.addEventListener('change', function(){ if(b.checked && !a.disabled) a.checked = false; });
-  }
-  wireExclusive('new-lanc-also-tts', 'new-lanc-also-asf');
-  wireExclusive('edit-lanc-also-tts', 'edit-lanc-also-asf');
   document.getElementById('close-modal-edit-lanc').addEventListener('click', function(){ modalEditLanc.close(); });
   document.getElementById('cancel-edit-lanc').addEventListener('click', function(){ modalEditLanc.close(); });
   modalEditLanc.addEventListener('click', function(e){ if(e.target===modalEditLanc) modalEditLanc.close(); });
@@ -996,13 +1166,11 @@
     var pagoPor = document.getElementById('edit-lanc-pagopor').value.trim() || 'OBRA';
     var reembolsado = pagoPor.toUpperCase()==='OBRA' ? true : document.getElementById('edit-lanc-reembolsado').checked;
     if(!desc || !valor){ document.getElementById('edit-lanc-desc').focus(); return; }
+    if(dateVal && !parseDateBR(dateVal)){ alert('Data inválida. Use dd/mm/aaaa (ou só o dia).'); document.getElementById('edit-lanc-date').focus(); return; }
     var iso = parseDateBR(dateVal);
     var alsoTtsCk = document.getElementById('edit-lanc-also-tts');
     var linkingNewTts = alsoTtsCk.checked && !alsoTtsCk.disabled;
     if(linkingNewTts && !confirmTtsDuplicate(iso || editingLancIso, valor)) return;
-    var alsoAsfCk = document.getElementById('edit-lanc-also-asf');
-    var linkingNewAsf = alsoAsfCk.checked && !alsoAsfCk.disabled;
-    if(linkingNewAsf && !confirmAsfDuplicate(iso || editingLancIso, valor)) return;
     var fields = { descricao: desc, categoria: cat, destinatario: forn, valor: valor, observacao: obs, pago_por: pagoPor, reembolsado: reembolsado };
     if(iso) fields.data = iso;
     var fileInput = document.getElementById('edit-lanc-comprovante');
@@ -1043,20 +1211,6 @@
       if(ok.nota_fiscal_url){ ttsFields.nota_fiscal_url = ok.nota_fiscal_url; ttsFields.nota_fiscal_nome = ok.nota_fiscal_nome; }
       var ttsRow = await addTts(ttsFields);
       if(ttsRow) await updateLancamento(editingLancId, { tts_id: ttsRow.id });
-    } else if(ok.asfalto_id){
-      await updateAsf(ok.asfalto_id, {
-        data: fields.data || ok.data, descricao: desc, categoria: cat, destinatario: forn, valor: valor, observacao: obs,
-        comprovante_url: ok.comprovante_url, comprovante_nome: ok.comprovante_nome,
-        nota_fiscal_url: ok.nota_fiscal_url, nota_fiscal_nome: ok.nota_fiscal_nome
-      });
-    } else if(linkingNewAsf){
-      var asfFields2 = {
-        data: fields.data || ok.data, descricao: desc, tipo: 'saida', categoria: cat, destinatario: forn, valor: valor, observacao: obs
-      };
-      if(ok.comprovante_url){ asfFields2.comprovante_url = ok.comprovante_url; asfFields2.comprovante_nome = ok.comprovante_nome; }
-      if(ok.nota_fiscal_url){ asfFields2.nota_fiscal_url = ok.nota_fiscal_url; asfFields2.nota_fiscal_nome = ok.nota_fiscal_nome; }
-      var asfRow2 = await addAsf(asfFields2);
-      if(asfRow2) await updateLancamento(editingLancId, { asfalto_id: asfRow2.id });
     }
     fileInput.value = '';
     nfInput.value = '';
@@ -1074,7 +1228,11 @@
 
   /* ---------------- Add-registro TTS modal ---------------- */
   var modalAddTts = document.getElementById('modal-add-tts');
-  document.getElementById('btn-open-add-tts').addEventListener('click', function(){ setTodayIfEmpty('new-tts-date'); modalAddTts.showModal(); document.getElementById('new-tts-desc').focus(); });
+  document.getElementById('btn-open-add-tts').addEventListener('click', function(){
+    document.getElementById('new-tts-date').value = hojeBR();
+    modalAddTts.showModal();
+    document.getElementById('new-tts-desc').focus();
+  });
   document.getElementById('close-modal-tts').addEventListener('click', function(){ modalAddTts.close(); });
   document.getElementById('cancel-add-tts').addEventListener('click', function(){ modalAddTts.close(); });
   modalAddTts.addEventListener('click', function(e){ if(e.target===modalAddTts) modalAddTts.close(); });
@@ -1088,7 +1246,8 @@
     var valor = parseBRL(document.getElementById('new-tts-valor').value);
     var obs = document.getElementById('new-tts-obs').value.trim();
     if(!desc || !valor){ document.getElementById('new-tts-desc').focus(); return; }
-    var iso = parseDateBR(dateVal) || new Date().toISOString().slice(0,10);
+    if(dateVal && !parseDateBR(dateVal)){ alert('Data inválida. Use dd/mm/aaaa (ou só o dia).'); document.getElementById('new-tts-date').focus(); return; }
+    var iso = parseDateBR(dateVal) || hojeISO();
     var btn = this; btn.disabled = true;
     var newRow = await addTts({ data: iso, descricao: desc, tipo: tipo, categoria: cat, destinatario: forn, valor: valor, observacao: obs });
     btn.disabled = false;
@@ -1128,6 +1287,7 @@
     var valor = parseBRL(document.getElementById('edit-tts-valor').value);
     var obs = document.getElementById('edit-tts-obs').value.trim();
     if(!desc || !valor){ document.getElementById('edit-tts-desc').focus(); return; }
+    if(dateVal && !parseDateBR(dateVal)){ alert('Data inválida. Use dd/mm/aaaa (ou só o dia).'); document.getElementById('edit-tts-date').focus(); return; }
     var iso = parseDateBR(dateVal);
     var fields = { tipo: tipo, descricao: desc, categoria: cat, destinatario: forn, valor: valor, observacao: obs };
     if(iso) fields.data = iso;
@@ -1207,7 +1367,7 @@
   function buildPdfHtml(config){
     var html = '';
     html += '<div class="pdf-cover">';
-    html += '<div><div class="pdf-cover-brand">🏗️ Creche Chorozinho</div><h1>'+escapeHtml(config.titulo)+'</h1><div class="pdf-sub">Período: '+escapeHtml(config.periodoLabel)+' · '+config.count+' registro(s)</div></div>';
+    html += '<div><div class="pdf-cover-brand">🏗️ Obra Creche Chorozinho</div><h1>'+escapeHtml(config.titulo)+'</h1><div class="pdf-sub">Período: '+escapeHtml(config.periodoLabel)+' · '+config.count+' registro(s)</div></div>';
     html += '<div class="pdf-meta">Gerado em<br>'+config.geradoEm.toLocaleDateString('pt-BR')+' às '+config.geradoEm.toLocaleTimeString('pt-BR')+'</div>';
     html += '</div>';
 
@@ -1227,7 +1387,7 @@
       : '<div style="font-size:11px;color:#8b897f;">Nenhum registro no período selecionado.</div>';
     html += '</div>';
 
-    html += '<div class="pdf-footer"><span>Relatório gerado automaticamente pelo sistema de controle de custos.</span><span>Creche Chorozinho · CE — Creche</span></div>';
+    html += '<div class="pdf-footer"><span>Relatório gerado automaticamente pelo sistema de controle de custos.</span><span>Obra Creche Chorozinho · CE — Creche</span></div>';
 
     document.getElementById('pdf-report').innerHTML = html;
   }
@@ -1277,7 +1437,7 @@
     }).join('');
 
     buildPdfHtml({
-      titulo: 'Relatório de Caixa TTS MP',
+      titulo: 'Relatório de Caixa TTS Inter',
       periodoLabel: periodo ? monthLabel(periodo + '-01') : 'Geral (todo o período)',
       count: filtered.length,
       kpis: [
@@ -1301,8 +1461,8 @@
 
   function buildLancPdfReport(periodo){
     var sorted = lancData.slice().sort(function(a,b){ return (a.data||'').localeCompare(b.data||'') || (a.id-b.id); });
-    var filtered = periodo ? sorted.filter(function(r){ return String(r.data||'').slice(0,7)===periodo; }) : sorted;
     var accMap = computeAccumulated(lancData, function(r){ return Number(r.valor)||0; });
+    var filtered = periodo ? sorted.filter(function(r){ return String(r.data||'').slice(0,7)===periodo; }) : sorted;
 
     var totalInvestido = filtered.reduce(function(a,r){ return a+(Number(r.valor)||0); }, 0);
     var fornSet = {}; filtered.forEach(function(r){ if(r.destinatario) fornSet[r.destinatario.trim()]=true; });
@@ -1389,10 +1549,91 @@
 
   updateCatPreview('new-lanc-cat','new-lanc-cat-dot','new-lanc-cat-label');
   updateCatPreview('new-tts-cat','new-tts-cat-dot','new-tts-cat-label');
-  updateCatPreview('new-asf-cat','new-asf-cat-dot','new-asf-cat-label');
-  updateCatPreview('edit-asf-cat','edit-asf-cat-dot','edit-asf-cat-label');
   updateCatPreview('edit-lanc-cat','edit-lanc-cat-dot','edit-lanc-cat-label');
   updateCatPreview('edit-tts-cat','edit-tts-cat-dot','edit-tts-cat-label');
+
+  /* ---------------- Aportes: filtros e modais ---------------- */
+  ['filter-aporte-search','filter-aporte-socio','filter-aporte-status','sort-aporte-order'].forEach(function(id){
+    var el = document.getElementById(id);
+    el.addEventListener(id==='filter-aporte-search' ? 'input' : 'change', renderAportes);
+  });
+
+  var modalAddAporte = document.getElementById('modal-add-aporte');
+  document.getElementById('btn-open-add-aporte').addEventListener('click', function(){
+    document.getElementById('new-aporte-date').value = hojeBR();
+    modalAddAporte.showModal();
+    document.getElementById('new-aporte-socio').focus();
+  });
+  document.getElementById('close-modal-add-aporte').addEventListener('click', function(){ modalAddAporte.close(); });
+  document.getElementById('cancel-add-aporte').addEventListener('click', function(){ modalAddAporte.close(); });
+  modalAddAporte.addEventListener('click', function(e){ if(e.target===modalAddAporte) modalAddAporte.close(); });
+
+  document.getElementById('btn-add-aporte').addEventListener('click', async function(){
+    var dateVal = document.getElementById('new-aporte-date').value.trim();
+    var socio = document.getElementById('new-aporte-socio').value.trim();
+    var valor = parseBRL(document.getElementById('new-aporte-valor').value);
+    var obs = document.getElementById('new-aporte-obs').value.trim();
+    if(!socio){ document.getElementById('new-aporte-socio').focus(); return; }
+    if(!valor || valor <= 0){ document.getElementById('new-aporte-valor').focus(); return; }
+    if(dateVal && !parseDateBR(dateVal)){ alert('Data inválida. Use dd/mm/aaaa (ou só o dia).'); document.getElementById('new-aporte-date').focus(); return; }
+    var iso = parseDateBR(dateVal) || hojeISO();
+    var btn = this; btn.disabled = true;
+    var newRow = await addAporte({ data: iso, socio: socio, valor: valor, observacao: obs || null });
+    btn.disabled = false;
+    if(!newRow) return;
+    ['new-aporte-date','new-aporte-socio','new-aporte-valor','new-aporte-obs'].forEach(function(id){ document.getElementById(id).value=''; });
+    renderAll();
+    modalAddAporte.close();
+  });
+
+  var modalEditAporte = document.getElementById('modal-edit-aporte');
+  function openEditAporte(r){
+    editingAporteId = r.id;
+    document.getElementById('edit-aporte-date').value = fmtDateBR(r.data);
+    document.getElementById('edit-aporte-valor').value = fmtBRL(r.valor);
+    document.getElementById('edit-aporte-socio').value = r.socio || '';
+    document.getElementById('edit-aporte-devolvido').value = (Number(r.valor_devolvido)||0) > 0 ? fmtBRL(r.valor_devolvido) : '';
+    document.getElementById('edit-aporte-devdate').value = r.data_devolucao ? fmtDateBR(r.data_devolucao) : '';
+    document.getElementById('edit-aporte-obs').value = r.observacao || '';
+    modalEditAporte.showModal();
+  }
+  document.getElementById('close-modal-edit-aporte').addEventListener('click', function(){ modalEditAporte.close(); });
+  document.getElementById('cancel-edit-aporte').addEventListener('click', function(){ modalEditAporte.close(); });
+  modalEditAporte.addEventListener('click', function(e){ if(e.target===modalEditAporte) modalEditAporte.close(); });
+  modalEditAporte.addEventListener('close', function(){ editingAporteId = null; });
+
+  document.getElementById('btn-delete-edit-aporte').addEventListener('click', async function(){
+    if(editingAporteId == null) return;
+    if(!confirm('Excluir este aporte?')) return;
+    var id = editingAporteId;
+    modalEditAporte.close();
+    await deleteAporte(id);
+  });
+
+  document.getElementById('btn-save-edit-aporte').addEventListener('click', async function(){
+    if(editingAporteId == null) return;
+    var dateVal = document.getElementById('edit-aporte-date').value.trim();
+    var socio = document.getElementById('edit-aporte-socio').value.trim();
+    var valor = parseBRL(document.getElementById('edit-aporte-valor').value);
+    var dev = parseBRL(document.getElementById('edit-aporte-devolvido').value);
+    var devDateVal = document.getElementById('edit-aporte-devdate').value.trim();
+    var obs = document.getElementById('edit-aporte-obs').value.trim();
+    if(!socio){ document.getElementById('edit-aporte-socio').focus(); return; }
+    if(!valor || valor <= 0){ document.getElementById('edit-aporte-valor').focus(); return; }
+    if(dateVal && !parseDateBR(dateVal)){ alert('Data inválida. Use dd/mm/aaaa (ou só o dia).'); document.getElementById('edit-aporte-date').focus(); return; }
+    if(devDateVal && !parseDateBR(devDateVal)){ alert('Data da devolução inválida. Use dd/mm/aaaa (ou só o dia).'); document.getElementById('edit-aporte-devdate').focus(); return; }
+    if(dev > valor + 0.004){ alert('O valor devolvido não pode ser maior que o valor aportado.'); document.getElementById('edit-aporte-devolvido').focus(); return; }
+    var fields = { socio: socio, valor: valor, valor_devolvido: dev, observacao: obs || null };
+    var iso = parseDateBR(dateVal);
+    if(iso) fields.data = iso;
+    fields.data_devolucao = dev > 0 ? (parseDateBR(devDateVal) || hojeISO()) : null;
+    var btn = this; btn.disabled = true;
+    var ok = await updateAporte(editingAporteId, fields);
+    btn.disabled = false;
+    if(!ok) return;
+    renderAll();
+    modalEditAporte.close();
+  });
 
   /* ---------------- Realtime: reload (debounced) when anyone changes data ---------------- */
   var realtimeTimer = null;
@@ -1402,5 +1643,5 @@
   }
   sb.channel('creche:lancamentos').on('postgres_changes', {event:'*', schema:'creche', table:'lancamentos'}, scheduleReload).subscribe();
   sb.channel('creche:tts_inter').on('postgres_changes', {event:'*', schema:'creche', table:'tts_inter'}, scheduleReload).subscribe();
-  sb.channel('creche:caixa_asfalto').on('postgres_changes', {event:'*', schema:'creche', table:'caixa_asfalto'}, scheduleReload).subscribe();
+  sb.channel('creche:aportes_socios').on('postgres_changes', {event:'*', schema:'creche', table:'aportes_socios'}, scheduleReload).subscribe();
 })();

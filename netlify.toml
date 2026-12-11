@@ -1,0 +1,10 @@
+# Site estático na raiz + funções do robô do Telegram (netlify/functions).
+[functions]
+  directory = "netlify/functions"
+
+# O código das funções não deve ser servido como arquivo do site.
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404.html"
+  status = 404
+  force = true

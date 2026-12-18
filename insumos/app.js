@@ -489,7 +489,12 @@
         for(var cc=0; cc<row.length; cc++){
           var t = norm(row[cc]);
           if(/^MEDI[ÇC][ÃA]O N/.test(t) && numMed==null){ for(var k=cc+1; k<row.length; k++){ if(row[k]!=null && row[k]!==''){ numMed = row[k]; break; } } }
-          if(/^PER[IÍ]ODO$/.test(t) && periodo==null){ for(var k2=cc+1; k2<row.length; k2++){ if(row[k2]!=null && row[k2]!==''){ periodo = String(row[k2]).trim(); break; } } }
+          if(/^PER[IÍ]ODO$/.test(t) && periodo==null){
+            // o período fica abaixo ou à direita do rótulo — aceita só texto com data
+            var cands = [ (rows[rr+1]||[])[cc] ];
+            for(var k2=cc+1; k2<Math.min(row.length, cc+4); k2++) cands.push(row[k2]);
+            for(var k3=0; k3<cands.length; k3++){ if(/\d{2}\/\d{2}\/\d{4}/.test(String(cands[k3]||''))){ periodo = String(cands[k3]).trim(); break; } }
+          }
         }
       }
       var ref = (numMed!=null ? numMed + 'ª medição' : 'Medição importada') + (periodo ? ' (' + periodo + ')' : '');

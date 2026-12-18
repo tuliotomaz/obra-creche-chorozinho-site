@@ -123,6 +123,7 @@
   .card.tecnologico .card-icon{ background:var(--teal-soft); }
   .card.documentos .card-icon{ background:var(--violet-soft); }
   .card.frota .card-icon{ background:var(--steel-soft); }
+  .card.insumos .card-icon{ background:var(--amber-soft); }
   .card-title{ font-size:17px; font-weight:800; margin-bottom:5px; }
   .card-desc{ font-size:13px; color:var(--ink-2); margin-bottom:18px; line-height:1.5; }
   .card-stat{ font-size:12px; color:var(--muted); font-weight:600; display:flex; align-items:center; gap:6px; }
@@ -199,7 +200,7 @@
   <div class="topbar-mini"><button class="btn-logout" id="btn-logout">Sair</button></div>
   <div class="eyebrow">Creche · Chorozinho · Ceará</div>
   <h1>Obra Creche Chorozinho</h1>
-  <p class="sub">Painel central da obra — financeiro, folha de pagamento, controle tecnológico, documentação do contrato e frota.</p>
+  <p class="sub">Painel central da obra — financeiro, folha de pagamento, controle tecnológico, documentação do contrato, frota e insumos.</p>
 
   <div class="info-row">
     <span class="info-chip">📍 Chorozinho · CE</span>
@@ -242,6 +243,13 @@
       <div class="card-desc">Maquinários e equipamentos locados na obra, com valores mensais e status.</div>
       <div class="card-stat" id="stat-frota"><span class="dot"></span><span>Carregando…</span></div>
     </a>
+    <a class="card insumos" href="insumos/">
+      <span class="card-arrow">↗</span>
+      <div class="card-icon">🧱</div>
+      <div class="card-title">Insumos</div>
+      <div class="card-desc">Cimento, areia, brita, blocos e telhas: orçado na planilha × comprado e consumido na obra.</div>
+      <div class="card-stat" id="stat-insumos"><span class="dot"></span><span>Carregando…</span></div>
+    </a>
   </div>
 
   <div class="footnote">Dados gravados em banco de dados — acesso restrito por login.</div>
@@ -273,6 +281,7 @@
     setStat('stat-tecnologico', false, 'Abrir painel');
     setStat('stat-documentos', false, 'Abrir painel');
     setStat('stat-frota', false, 'Abrir painel');
+    setStat('stat-insumos', false, 'Abrir painel');
     return;
   }
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { db: { schema: 'creche' } });
@@ -310,6 +319,12 @@
       var total = ativos.reduce(function(a,r){ return a+(Number(r.valor_mensal)||0); }, 0);
       setStat('stat-frota', true, ativos.length + ' ativos · ' + BRL.format(total) + '/mês');
     }).catch(function(){ setStat('stat-frota', false, 'Abrir painel'); });
+
+    sb.from('insumo_movimentos').select('tipo').then(function(res){
+      if(res.error || !res.data){ setStat('stat-insumos', false, 'Abrir painel'); return; }
+      var compras = res.data.filter(function(r){ return r.tipo==='compra'; }).length;
+      setStat('stat-insumos', true, compras + ' compra' + (compras===1?'':'s') + ' lançada' + (compras===1?'':'s'));
+    }).catch(function(){ setStat('stat-insumos', false, 'Abrir painel'); });
   }
 
   function showApp(){

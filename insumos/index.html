@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Creche Chorozinho — Controle de Insumos</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧱</text></svg>">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<meta name="theme-color" content="#0d8a72">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Insumos">
+<style>
+  :root{
+    color-scheme: light;
+    --page:      #f9f9f7;
+    --surface:   #ffffff;
+    --surface-2: #f3f2ee;
+    --ink:       #17181a;
+    --ink-2:     #57564f;
+    --muted:     #8b897f;
+    --grid:      #e5e3da;
+    --border:    rgba(17,18,20,0.10);
+    --accent:    #0d8a72;
+    --accent-ink:#ffffff;
+    --accent-soft: #e2f5f1;
+    --good:      #0ca30c;
+    --good-soft: #e5f6e5;
+    --crit:      #d03b3b;
+    --crit-soft: #fbe9e9;
+    --warn:      #b5860f;
+    --warn-soft: #fbf1de;
+    --shadow: 0 1px 2px rgba(17,18,20,.04), 0 6px 20px -8px rgba(17,18,20,.15);
+    --radius: 10px;
+    --font: -apple-system, "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --page:      #0c0d0d;
+      --surface:   #17181a;
+      --surface-2: #1e1f21;
+      --ink:       #f3f2ee;
+      --ink-2:     #c2c0b6;
+      --muted:     #8b897f;
+      --grid:      #2b2c2c;
+      --border:    rgba(255,255,255,0.10);
+      --accent:    #35c4a8;
+      --accent-ink:#0c0d0d;
+      --accent-soft: #123a32;
+      --good:      #29c229;
+      --good-soft: #113311;
+      --crit:      #e66767;
+      --crit-soft: #3a1414;
+      --warn:      #e0b93f;
+      --warn-soft: #3a2f10;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -10px rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:      #0c0d0d;
+    --surface:   #17181a;
+    --surface-2: #1e1f21;
+    --ink:       #f3f2ee;
+    --ink-2:     #c2c0b6;
+    --muted:     #8b897f;
+    --grid:      #2b2c2c;
+    --border:    rgba(255,255,255,0.10);
+    --accent:    #35c4a8;
+    --accent-ink:#0c0d0d;
+    --accent-soft: #123a32;
+    --good:      #29c229;
+    --good-soft: #113311;
+    --crit:      #e66767;
+    --crit-soft: #3a1414;
+    --warn:      #e0b93f;
+    --warn-soft: #3a2f10;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px -10px rgba(0,0,0,.5);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--page); color:var(--ink); font-family:var(--font);
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background: var(--accent-soft); }
+  .tabular{ font-variant-numeric: tabular-nums; }
+  a{ color:var(--accent); }
+  button{ font-family:inherit; }
+
+  .app{ max-width:1240px; margin:0 auto; padding:20px 20px 64px; }
+
+  .topbar{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:16px;
+    padding:4px 2px 18px; border-bottom:1px solid var(--border); margin-bottom:18px;
+  }
+  .brand-eyebrow{ text-transform:uppercase; letter-spacing:.08em; font-size:11px; font-weight:700; color:var(--accent); }
+  .brand-title{ font-size:22px; font-weight:800; letter-spacing:-0.01em; margin:2px 0 4px; text-wrap:balance; }
+  .brand-sub{ color:var(--ink-2); font-size:13px; }
+  .status-chip{
+    display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600;
+    background:var(--surface-2); border:1px solid var(--border); color:var(--ink-2); white-space:nowrap;
+  }
+  .status-dot{ width:7px; height:7px; border-radius:50%; background:var(--good); flex:none; }
+  .status-dot.warn{ background:#eda100; }
+  .status-dot.bad{ background:var(--crit); }
+  .header-actions{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  .btn-logout{
+    appearance:none; cursor:pointer; font-weight:700; font-size:12px; padding:7px 13px;
+    border-radius:999px; border:1px solid var(--border); background:var(--surface); color:var(--ink-2);
+  }
+  .btn-logout:hover{ background:var(--surface-2); color:var(--ink); }
+  @media (max-width:720px){ .header-actions{ align-items:stretch; } .status-chip{ white-space:normal; } }
+
+  .kpi-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+  @media (max-width:860px){ .kpi-grid{ grid-template-columns:repeat(2,1fr); } }
+  .kpi-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px 18px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:6px; min-width:0;
+  }
+  .kpi-label{ font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:700; }
+  .kpi-value{ font-size:24px; font-weight:800; letter-spacing:-0.01em; }
+  .kpi-value.crit{ color:var(--crit); }
+  .kpi-value.good{ color:var(--good); }
+  .kpi-value.warn{ color:var(--warn); }
+  .kpi-foot{ font-size:12px; color:var(--ink-2); }
+
+  .card{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; box-shadow:var(--shadow); margin-bottom:16px; }
+  .empty-note{ color:var(--muted); font-size:12.5px; padding:8px 2px; }
+
+  .toolbar{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .toolbar input[type="search"], .toolbar select{
+    font-family:inherit; font-size:12.5px; padding:7px 10px; border-radius:7px;
+    border:1px solid var(--border); background:var(--surface); color:var(--ink); outline-offset:2px;
+  }
+  .toolbar select{ min-width:120px; }
+  .toolbar .spacer{ flex:1; }
+  .btn{
+    appearance:none; cursor:pointer; font-weight:700; font-size:12.5px; padding:8px 14px; border-radius:7px;
+    border:1px solid transparent; display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn:disabled{ opacity:.55; cursor:not-allowed; }
+  .btn-primary{ background:var(--accent); color:var(--accent-ink); }
+  .btn-primary:hover{ filter:brightness(1.06); }
+  .btn-ghost{ background:var(--surface); border-color:var(--border); color:var(--ink); }
+  .btn-ghost:hover{ background:var(--surface-2); }
+  .result-count{ font-size:12px; color:var(--muted); }
+
+  .table-scroll{ overflow-x:auto; border:1px solid var(--border); border-radius:var(--radius); -webkit-overflow-scrolling:touch; }
+  table.ledger{ width:100%; border-collapse:collapse; min-width:960px; }
+  table.ledger thead th{
+    position:sticky; top:0; background:var(--surface-2); z-index:1; text-align:left; font-size:11px;
+    text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; padding:8px 9px;
+    border-bottom:1px solid var(--border); white-space:nowrap;
+  }
+  table.ledger tbody td{ padding:6px 9px; border-bottom:1px solid var(--grid); vertical-align:middle; font-size:12.5px; }
+  table.ledger tbody tr:hover{ background:var(--surface-2); }
+  .row-clickable{ cursor:pointer; }
+  .col-date{ width:88px; }
+  .col-tipo{ width:170px; }
+  .col-camada{ width:120px; }
+  .col-estaca{ width:130px; }
+  .col-status{ width:110px; }
+  .col-actions{
+    width:56px; position:sticky; right:0; z-index:2;
+    background:var(--surface); box-shadow:-6px 0 8px -8px rgba(0,0,0,.18);
+  }
+  thead .col-actions{ background:var(--surface-2); z-index:3; }
+  table.ledger tbody tr:hover .col-actions{ background:var(--surface-2); }
+  .actions-cell{ display:flex; align-items:center; gap:2px; }
+
+  .tipo-pill{
+    display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px;
+    font-size:11px; font-weight:700; background:var(--accent-soft); color:var(--accent);
+  }
+  .status-pill{ display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; border:none; cursor:pointer; font-family:inherit; }
+  .status-pill.st-aprovado{ background:var(--good-soft); color:var(--good); }
+  .status-pill.st-reprovado{ background:var(--crit-soft); color:var(--crit); }
+  .status-pill.st-pendente{ background:var(--warn-soft); color:var(--warn); }
+
+  .attach-link{
+    display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-left:4px;
+    border-radius:5px; color:var(--accent); text-decoration:none; font-size:12px; flex:none; vertical-align:middle;
+  }
+  .attach-link:hover{ background:var(--accent-soft); }
+
+  .btn-icon{
+    appearance:none; border:none; background:transparent; color:var(--muted); cursor:pointer;
+    width:26px; height:26px; border-radius:6px; font-size:16px; line-height:1; flex:none;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .btn-del:hover{ background:var(--crit-soft); color:var(--crit); }
+  .btn-edit{ font-size:13px; }
+  .btn-edit:hover{ background:var(--accent-soft); color:var(--accent); }
+  @media (max-width:700px){ .btn-icon{ width:34px; height:34px; font-size:18px; } }
+
+  dialog.modal{
+    border:1px solid var(--border); border-radius:14px; padding:0; width:min(600px, 92vw);
+    background:var(--surface); color:var(--ink); box-shadow:var(--shadow);
+  }
+  dialog.modal::backdrop{ background:rgba(10,10,10,.45); backdrop-filter:blur(1px); }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; padding:16px 20px; border-bottom:1px solid var(--border); }
+  .modal-head h3{ margin:0; font-size:15px; font-weight:800; }
+  .modal-body{ padding:18px 20px; display:grid; grid-template-columns:1fr 1fr; gap:12px; max-height:70vh; overflow-y:auto; }
+  .modal-body .field-full{ grid-column:1 / -1; }
+  .modal-body label{ display:flex; flex-direction:column; gap:5px; font-size:11.5px; font-weight:700; color:var(--ink-2); text-transform:uppercase; letter-spacing:.03em; }
+  .modal-body input, .modal-body select, .modal-body textarea{
+    font:inherit; font-size:13.5px; font-weight:500; text-transform:none; letter-spacing:normal;
+    padding:9px 11px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--ink);
+  }
+  .modal-body textarea{ resize:vertical; min-height:56px; }
+  .modal-body input[type="file"]{ padding:7px 8px; font-size:12px; }
+  .modal-body input:focus, .modal-body select:focus, .modal-body textarea:focus{ outline:none; border-color:var(--accent); background:var(--surface); }
+  .field-hint{ display:block; margin-top:4px; font-size:11px; color:var(--muted); font-weight:500; text-transform:none; letter-spacing:normal; }
+  .checkbox-group{ display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .checkbox-item{
+    display:inline-flex; align-items:center; gap:6px; padding:6px 11px; border-radius:999px;
+    background:var(--surface-2); border:1px solid var(--border); cursor:pointer;
+    font-size:12.5px; font-weight:600; color:var(--ink-2); text-transform:none; letter-spacing:normal;
+  }
+  .checkbox-item input{ width:14px; height:14px; margin:0; padding:0; accent-color:var(--accent); }
+  .checkbox-item:has(input:checked){ background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+  .camada-pill{
+    display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px;
+    font-size:11px; font-weight:700; background:var(--surface-2); color:var(--ink-2); margin:1px 3px 1px 0;
+  }
+  .modal-actions{ display:flex; justify-content:flex-end; gap:8px; padding:14px 20px 20px; }
+  @media (max-width:560px){ .modal-body{ grid-template-columns:1fr; } }
+
+  .footnote{ margin-top:28px; padding-top:14px; border-top:1px solid var(--border); font-size:11.5px; color:var(--muted); display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+  .card-title{ font-size:15px; font-weight:800; margin:0 0 4px; }
+  .card-sub{ font-size:12.5px; color:var(--ink-2); margin:0 0 14px; }
+  table.ledger.compact{ min-width:900px; }
+  td.num, th.num{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .pill{ display:inline-flex; align-items:center; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .pill.ok{ background:var(--good-soft); color:var(--good); }
+  .pill.warn{ background:var(--warn-soft); color:var(--warn); }
+  .pill.crit{ background:var(--crit-soft); color:var(--crit); }
+  .pill.neutral{ background:var(--surface-2); color:var(--ink-2); }
+  .ins-name{ font-weight:700; }
+  .ins-unit{ color:var(--muted); font-size:11.5px; }
+  .bar{ height:6px; border-radius:99px; background:var(--grid); overflow:hidden; margin-top:4px; min-width:70px; }
+  .bar > span{ display:block; height:100%; background:var(--accent); }
+  tr.selected td{ background:var(--accent-soft) !important; }
+  .detail-box{ margin-top:14px; }
+  .detail-box[hidden]{ display:none; }
+  .hint-box{ background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:12.5px; color:var(--ink-2); margin-bottom:14px; }
+  .hint-box b{ color:var(--ink); }
+  .tipo-compra{ background:var(--accent-soft); color:var(--accent); }
+  .tipo-estoque{ background:var(--warn-soft); color:var(--warn); }
+  .coef-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:560px){ .coef-grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+
+<div class="app" id="app-root" style="visibility:hidden;">
+  <header class="topbar">
+    <div>
+      <div class="brand-eyebrow"><a href="../" style="color:inherit;">← Creche Chorozinho</a> · CE — Creche</div>
+      <h1 class="brand-title">Controle de Insumos</h1>
+      <div class="brand-sub">Quanto de cada insumo a planilha orçamentária prevê, quanto já deveria ter sido gasto pelo que foi medido, e quanto a obra realmente comprou e consumiu.</div>
+    </div>
+    <div class="header-actions">
+      <div class="status-chip"><span class="status-dot" id="conn-dot"></span><span id="conn-text">Conectando…</span></div>
+      <button class="btn btn-ghost" id="btn-logout" type="button">Sair</button>
+    </div>
+  </header>
+
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <!-- Painel por insumo -->
+  <div class="card">
+    <div class="card-title">Orçado × consumido por insumo</div>
+    <p class="card-sub" id="painel-sub">Clique em um insumo para ver de quais serviços vem a quantidade orçada.</p>
+    <div class="table-scroll">
+      <table class="ledger compact">
+        <thead>
+          <tr>
+            <th>Insumo</th>
+            <th class="num">Orçado (obra toda)</th>
+            <th class="num">Deveria ter gasto<br>(até a medição)</th>
+            <th class="num">Comprado</th>
+            <th class="num">Estoque<br>(última contagem)</th>
+            <th class="num">Consumido</th>
+            <th class="num">Diferença</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-painel"><tr><td colspan="8" class="empty-note">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="detail-box" id="detail-box" hidden>
+      <div class="card-title" id="detail-title"></div>
+      <div class="table-scroll">
+        <table class="ledger compact">
+          <thead>
+            <tr><th>Item</th><th>Serviço</th><th class="num">Qtd. orçada</th><th class="num">Qtd. medida</th><th class="num">Consumo por unidade</th><th class="num">Orçado</th><th class="num">Até a medição</th></tr>
+          </thead>
+          <tbody id="tbody-detail"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compras e contagens -->
+  <div class="card">
+    <div class="card-title">Compras e contagens de estoque</div>
+    <div class="hint-box"><b>Como usar:</b> lance cada <b>compra</b> de insumo (quantidade na unidade do insumo, ex.: sacos de cimento). Uma vez por semana — e sempre perto da data da medição — faça a <b>contagem do estoque</b> no almoxarifado. O consumo real é: compras até a contagem − estoque contado.</div>
+    <div class="toolbar">
+      <select id="filter-insumo"><option value="">Todos os insumos</option></select>
+      <select id="filter-tipo"><option value="">Compras e contagens</option><option value="compra">Só compras</option><option value="estoque">Só contagens</option></select>
+      <span class="spacer"></span>
+      <span class="result-count" id="mov-count"></span>
+      <button class="btn btn-ghost" id="btn-open-estoque" type="button">+ Contagem de estoque</button>
+      <button class="btn btn-primary" id="btn-open-compra" type="button">+ Compra</button>
+    </div>
+    <div class="table-scroll">
+      <table class="ledger compact">
+        <thead>
+          <tr><th class="col-date">Data</th><th>Tipo</th><th>Insumo</th><th class="num">Quantidade</th><th class="num">Valor (R$)</th><th>Fornecedor</th><th>Observação</th><th class="col-actions"><span class="sr-only">Ações</span></th></tr>
+        </thead>
+        <tbody id="tbody-mov"><tr><td colspan="8" class="empty-note">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Serviços da planilha -->
+  <div class="card">
+    <div class="card-title">Serviços da planilha orçamentária</div>
+    <p class="card-sub" id="servicos-sub">Serviços que consomem os insumos controlados, com o consumo por unidade (consumos típicos SINAPI — estimativa; ajuste clicando no serviço).</p>
+    <div class="toolbar">
+      <input type="search" id="filter-serv" placeholder="Buscar item ou serviço...">
+      <span class="spacer"></span>
+      <span class="result-count" id="serv-count"></span>
+      <input type="file" id="file-medicao" accept=".xlsx,.xls" hidden>
+      <button class="btn btn-primary" id="btn-import" type="button">⬆ Importar medição (Excel)</button>
+    </div>
+    <div class="field-hint" id="import-status" style="margin:-6px 0 10px;"></div>
+    <div class="table-scroll">
+      <table class="ledger compact">
+        <thead>
+          <tr><th>Item</th><th>Serviço</th><th>Unid.</th><th class="num">Qtd. orçada</th><th class="num">Qtd. medida</th><th class="num">% medido</th><th>Consumos por unidade</th></tr>
+        </thead>
+        <tbody id="tbody-serv"><tr><td colspan="7" class="empty-note">Carregando…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal: movimento -->
+  <dialog id="modal-mov" class="modal">
+    <div class="modal-head"><h3 id="mov-title">Nova compra</h3><button class="btn-icon" id="close-mov" type="button" aria-label="Fechar">&times;</button></div>
+    <div class="modal-body">
+      <label>Data<input type="text" id="mov-data" placeholder="dd/mm/aaaa"></label>
+      <label>Insumo<select id="mov-insumo"></select></label>
+      <label>Quantidade <span class="field-hint" id="mov-unid" style="display:inline;margin:0;"></span><input type="text" id="mov-qtd" inputmode="decimal" placeholder="Ex.: 200"></label>
+      <label class="only-compra">Valor total (R$, opcional)<input type="text" id="mov-valor" inputmode="decimal" placeholder="Ex.: 7.400,00"></label>
+      <label class="field-full only-compra">Fornecedor (opcional)<input type="text" id="mov-fornecedor"></label>
+      <label class="field-full">Observação (opcional)<textarea id="mov-obs"></textarea></label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btn-del-mov" type="button" style="margin-right:auto;color:var(--crit);">Excluir</button>
+      <button class="btn btn-ghost" id="cancel-mov" type="button">Cancelar</button>
+      <button class="btn btn-primary" id="save-mov" type="button">Salvar</button>
+    </div>
+  </dialog>
+
+  <!-- Modal: serviço -->
+  <dialog id="modal-serv" class="modal">
+    <div class="modal-head"><h3>Editar serviço</h3><button class="btn-icon" id="close-serv" type="button" aria-label="Fechar">&times;</button></div>
+    <div class="modal-body">
+      <div class="field-full" id="serv-desc" style="font-size:12.5px;color:var(--ink-2);"></div>
+      <label>Qtd. orçada<input type="text" id="serv-orc" inputmode="decimal"></label>
+      <label>Qtd. medida (acumulada)<input type="text" id="serv-med" inputmode="decimal"></label>
+      <div class="field-full">
+        <div style="font-size:11.5px;font-weight:700;color:var(--ink-2);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px;">Consumo de cada insumo por unidade do serviço</div>
+        <div class="coef-grid" id="coef-grid"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btn-del-serv" type="button" style="margin-right:auto;color:var(--crit);">Remover serviço</button>
+      <button class="btn btn-ghost" id="cancel-serv" type="button">Cancelar</button>
+      <button class="btn btn-primary" id="save-serv" type="button">Salvar</button>
+    </div>
+  </dialog>
+
+  <div class="footnote">
+    <span>Consumos por unidade baseados em composições típicas do SINAPI (estimativa). Valores orçados de referência — ajuste cada serviço se tiver a composição exata.</span>
+    <span id="last-updated-note"></span>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
